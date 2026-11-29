@@ -2303,23 +2303,36 @@ class BlinkAdapter extends utils.Adapter {
 					if (state.val !== true) {
 						return;
 					}
-					const file = path.join(this.cfg.snapshotDir, `${devId}.jpg`);
-					const snapshotInfo = {};
-					await blinkApi.snapshot(
-						this.session,
-						cam.network_id,
-						cam.id,
-						cam.thumbnail,
-						file,
-						String(cam.device_type || '')
-							.toLowerCase()
-							.startsWith('dunlin')
-							? 'dunlin'
-							: cam.apiType,
-						snapshotInfo,
-					);
-					await this.setLiveStates(devId, file, snapshotInfo.capturedAt);
-					await this.setStateAsync(this.stripNs(id), false, true);
+
+					const isDunlin = String(cam.device_type || '')
+						.toLowerCase()
+						.startsWith('dunlin');
+
+					try {
+						const file = path.join(this.cfg.snapshotDir, `${devId}.jpg`);
+						const snapshotInfo = {};
+
+						await blinkApi.snapshot(
+							this.session,
+							cam.network_id,
+							cam.id,
+							cam.thumbnail,
+							file,
+							isDunlin ? 'dunlin' : cam.apiType,
+							snapshotInfo,
+						);
+
+						await this.setLiveStates(devId, file, snapshotInfo.capturedAt);
+
+						if (isDunlin) {
+							this.log.info(
+								`Dunlin thumbnail saved (${cam.name || devId}): ${file}. ` +
+									'This does not trigger a new camera capture.',
+							);
+						}
+					} finally {
+						await this.setStateAsync(this.stripNs(id), false, true);
+					}
 				} else if (cmd === 'fetch_video') {
 					if (state.val !== true) {
 						return;
