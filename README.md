@@ -287,6 +287,37 @@ remain for diagnosis. Such files must not be deleted blindly.
 The archive directory can be located on mounted network storage,
 provided the ioBroker process has the necessary permissions.
 
+### Automatic grid updates (v0.0.45)
+
+The Blink adapter automatically checks the installed video grid
+script when the adapter starts.
+
+- Unmodified grid scripts supplied with adapter versions 0.0.42,
+  0.0.43 and 0.0.44 can be updated automatically.
+- The adapter verifies the script source using SHA-256 before
+  replacing an existing script.
+- Manually modified scripts are preserved and are not overwritten.
+- Scripts without a version marker are not overwritten.
+- The script's enabled state and existing settings are preserved.
+- Newly installed or updated scripts receive a source SHA-256
+  marker to protect future customizations.
+
+The grid script is managed through ioBroker's object database
+under `script.js.common.blink-video-url-server`.
+
+If automatic updating is skipped, check the Blink adapter log
+before replacing the script manually.
+
+**Important: Personal grid settings**
+
+If you manually replace or reinstall the video grid script,
+personal configuration values entered directly in its JavaScript
+source may need to be entered again afterwards. Back up your
+individual settings before manually replacing the script.
+
+Automatic updates preserve manually modified scripts by skipping
+their replacement. Existing adapter configuration is not reset.
+
 The following archive status states are created under `blink.0.archive`:
 
 | State | Type | Description |
@@ -427,6 +458,16 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.0.45 (2026-11-29)
+
+- Fixed automatic updates of the Blink video grid when the
+  adapter starts.
+- Added SHA-256 verification before replacing existing scripts.
+- Added compatibility checks for original grid scripts from
+  versions 0.0.42, 0.0.43 and 0.0.44.
+- Preserved manually modified scripts and existing settings.
+- Added regression tests for safe grid installation and updates.
+
 ### 0.0.44 (2026-11-29)
 
 - Added an archive calendar with month and day navigation.

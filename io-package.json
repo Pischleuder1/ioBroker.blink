@@ -1,8 +1,51 @@
 {
   "common": {
     "name": "blink",
-    "version": "0.0.44",
+    "version": "0.0.45",
+    "messages": [
+  {
+    "condition": {
+      "operand": "and",
+      "rules": [
+        "oldVersion<=0.0.44",
+        "newVersion==0.0.45"
+      ]
+    },
+    "title": {
+      "en": "Important: Blink video grid settings",
+      "de": "Wichtig: Einstellungen des Blink-Video-Grids",
+      "ru": "Важно: настройки видеосетки Blink",
+      "pt": "Importante: definições da grelha de vídeos Blink",
+      "nl": "Belangrijk: instellingen van het Blink-videoraster",
+      "fr": "Important : paramètres de la grille vidéo Blink",
+      "it": "Importante: impostazioni della griglia video Blink",
+      "es": "Importante: configuración de la cuadrícula de vídeos Blink",
+      "pl": "Ważne: ustawienia siatki wideo Blink",
+      "uk": "Важливо: налаштування відеосітки Blink",
+      "zh-cn": "重要提示：Blink 视频网格设置"
+    },
+    "text": {
+      "en": "The Blink video grid is updated automatically if its script is unchanged. Manually modified scripts are preserved. Before manually replacing the grid script, back up your personal settings. Values configured directly in the script may need to be entered again.",
+      "de": "Das Blink-Video-Grid wird automatisch aktualisiert, sofern das Skript unverändert ist. Manuell angepasste Skripte bleiben erhalten. Sichern Sie vor einem manuellen Austausch Ihre persönlichen Einstellungen. Direkt im Skript hinterlegte Werte müssen anschließend gegebenenfalls erneut eingegeben werden.",
+      "ru": "Видеосетка Blink обновляется автоматически, если скрипт не изменён. Изменённые вручную скрипты сохраняются. Перед ручной заменой сохраните личные настройки. Значения из скрипта может потребоваться ввести заново.",
+      "pt": "A grelha de vídeos Blink é atualizada automaticamente se o script não tiver sido alterado. Scripts modificados manualmente são preservados. Antes de substituir o script manualmente, guarde as suas definições pessoais. Poderá ser necessário introduzi-las novamente.",
+      "nl": "Het Blink-videoraster wordt automatisch bijgewerkt als het script ongewijzigd is. Handmatig aangepaste scripts blijven behouden. Maak vóór handmatige vervanging een back-up van uw persoonlijke instellingen. Mogelijk moet u deze opnieuw invoeren.",
+      "fr": "La grille vidéo Blink est mise à jour automatiquement si le script est inchangé. Les scripts modifiés manuellement sont conservés. Sauvegardez vos paramètres personnels avant tout remplacement manuel. Vous devrez éventuellement les saisir de nouveau.",
+      "it": "La griglia video Blink viene aggiornata automaticamente se lo script non è stato modificato. Gli script modificati manualmente vengono conservati. Salvare le impostazioni personali prima della sostituzione manuale; potrebbe essere necessario reinserirle.",
+      "es": "La cuadrícula de vídeos Blink se actualiza automáticamente si el script no se ha modificado. Los scripts modificados manualmente se conservan. Guarde sus ajustes personales antes de sustituir el script manualmente, ya que podría necesitar introducirlos de nuevo.",
+      "pl": "Siatka wideo Blink jest aktualizowana automatycznie, jeśli skrypt nie został zmieniony. Skrypty zmodyfikowane ręcznie pozostają bez zmian. Przed ręczną wymianą zapisz własne ustawienia; może być konieczne ich ponowne wprowadzenie.",
+      "uk": "Відеосітка Blink оновлюється автоматично, якщо скрипт не змінено. Скрипти, змінені вручну, зберігаються. Перед ручною заміною збережіть особисті налаштування. Можливо, їх доведеться ввести повторно.",
+      "zh-cn": "如果脚本未被修改，Blink 视频网格将自动更新。手动修改过的脚本不会被覆盖。手动替换脚本前，请备份个人设置；直接写在脚本中的配置可能需要重新输入。"
+    },
+    "buttons": [
+      "agree",
+      "cancel"
+    ],
+    "level": "warn"
+  }
+],
     "news": {
+      "0.0.45": {"en": "Fixed automatic updates of the Blink video grid. Added SHA-256 verification to preserve manually modified scripts.", "de": "Automatische Aktualisierung des Blink-Video-Grids korrigiert. SHA-256-Prüfung zum Schutz manuell veränderter Skripte ergänzt.", "ru": "Исправлено автоматическое обновление видеосетки Blink. Добавлена проверка SHA-256 для защиты скриптов с пользовательскими изменениями.", "pt": "Corrigida a atualização automática da grelha de vídeos Blink. Adicionada a verificação SHA-256 para proteger scripts modificados manualmente.", "nl": "Automatische updates van het Blink-videoraster hersteld. SHA-256-controle toegevoegd om handmatig aangepaste scripts te beschermen.", "fr": "Correction de la mise à jour automatique de la grille vidéo Blink. Ajout d'une vérification SHA-256 pour protéger les scripts modifiés manuellement.", "it": "Corretto l'aggiornamento automatico della griglia video Blink. Aggiunta la verifica SHA-256 per proteggere gli script modificati manualmente.", "es": "Corregida la actualización automática de la cuadrícula de vídeos Blink. Añadida la verificación SHA-256 para proteger los scripts modificados manualmente.", "pl": "Naprawiono automatyczną aktualizację siatki wideo Blink. Dodano weryfikację SHA-256 w celu ochrony ręcznie zmodyfikowanych skryptów.", "uk": "Виправлено автоматичне оновлення відеосітки Blink. Додано перевірку SHA-256 для захисту скриптів, змінених вручну.", "zh-cn": "修复了 Blink 视频网格的自动更新功能。新增 SHA-256 校验，以保护用户手动修改的脚本。"},
       "0.0.44": {"en": "Added archive calendar with month/day navigation and paginated video browsing. Introduced shorter, collision-safe archive filenames. Improved protection against incomplete archive files and concurrent writes. Existing recordings remain compatible.", "de": "Archivkalender mit Monats- und Tagesnavigation sowie seitenweiser Videoanzeige ergänzt. Kürzere, kollisionssichere Archivdateinamen eingeführt. Schutz vor unvollständigen Archivdateien und gleichzeitigen Schreibzugriffen verbessert. Bestehende Aufnahmen bleiben kompatibel.", "ru": "Добавлен календарь архива с навигацией по месяцам и дням и постраничным просмотром видео. Введены более короткие имена файлов архива с защитой от коллизий. Улучшена защита от неполных файлов и одновременной записи. Существующие записи остаются совместимыми.", "pt": "Adicionado calendário do arquivo com navegação por mês e dia e paginação dos vídeos. Introduzidos nomes de ficheiros mais curtos e protegidos contra colisões. Melhorada a proteção contra ficheiros incompletos e gravações simultâneas. As gravações existentes continuam compatíveis.", "nl": "Archiefkalender toegevoegd met maand- en dagnavigatie en paginering van video's. Kortere archiefbestandsnamen met bescherming tegen naamconflicten ingevoerd. Betere bescherming tegen onvolledige bestanden en gelijktijdige schrijfacties. Bestaande opnamen blijven compatibel.", "fr": "Ajout d'un calendrier des archives avec navigation par mois et jour et pagination des vidéos. Introduction de noms de fichiers plus courts, évitant les collisions. Protection améliorée contre les fichiers incomplets et les écritures simultanées. Les anciens enregistrements restent compatibles.", "it": "Aggiunto un calendario dell'archivio con navigazione per mese e giorno e paginazione dei video. Introdotti nomi di file più brevi con protezione dalle collisioni. Migliorata la protezione dai file incompleti e dalle scritture simultanee. Le registrazioni esistenti rimangono compatibili.", "es": "Añadido un calendario del archivo con navegación por mes y día y paginación de vídeos. Introducidos nombres de archivo más cortos con protección frente a colisiones. Mejorada la protección frente a archivos incompletos y escrituras simultáneas. Las grabaciones existentes siguen siendo compatibles.", "pl": "Dodano kalendarz archiwum z nawigacją według miesięcy i dni oraz stronicowaniem nagrań. Wprowadzono krótsze nazwy plików z ochroną przed kolizjami. Ulepszono ochronę przed niekompletnymi plikami i jednoczesnym zapisem. Istniejące nagrania pozostają zgodne.", "uk": "Додано календар архіву з навігацією за місяцями й днями та посторінковим переглядом відео. Запроваджено коротші назви файлів із захистом від колізій. Покращено захист від неповних файлів і одночасного запису. Наявні записи залишаються сумісними.", "zh-cn": "新增归档日历，支持按月份和日期浏览及视频分页。采用更短且可避免命名冲突的归档文件名。加强了对不完整文件和并发写入的保护。现有录像保持兼容。"},
       "0.0.43": {
         "en": "Improved video archiving with local timestamps including daylight-saving offsets. Added SHA-256 duplicate detection, collision-safe filenames, safer archive downloads and temporary-file cleanup. Fixed the count of newly archived videos.",

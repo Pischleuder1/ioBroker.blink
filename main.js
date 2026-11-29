@@ -943,6 +943,37 @@ class BlinkAdapter extends utils.Adapter {
 					return;
 				}
 
+				// Nur unveraenderte Originalskripte automatisch aktualisieren.
+				const installedHash = crypto
+					.createHash('sha256')
+					.update(String(existing.common?.source || ''))
+					.digest('hex');
+
+				const templateHash = crypto.createHash('sha256').update(source).digest('hex');
+
+				const storedHash = String(existing.native?.sourceSha256 || '');
+
+				const knownLegacyHashes = new Set([
+					'191357d69a30ef6377bf14a85f83fd91c37f3aec2d6062cc02b3c3b58b60493a',
+					'9be532ae15790f4b905660aca40aa55507d5443e57c10aaf26d2bbbb67d89234',
+					'af77e5fd2a59e427a4d931306a7b39a61832851cda005112dbac4ffcb3558a67',
+				]);
+
+				const isUnmodified = storedHash
+					? storedHash === installedHash
+					: installedVersion === '0.0.33' && knownLegacyHashes.has(installedHash);
+
+				if (!isUnmodified) {
+					this.log.warn(
+						'Blink video URL server script differs from the managed original. ' +
+							'Automatic update skipped to preserve manual changes. ' +
+							'Before manually replacing the grid script, back up ' +
+							'your personal settings. Settings entered directly in ' +
+							'the script may need to be entered again afterwards.',
+					);
+					return;
+				}
+
 				// Update durchführen: Quellcode + Version aktualisieren, aber den vom Nutzer
 				// gewählten enabled-Zustand und dessen native-Felder beibehalten.
 				const updated = {
@@ -954,6 +985,7 @@ class BlinkAdapter extends utils.Adapter {
 					native: {
 						...(existing.native || {}),
 						scriptVersion: templateVersion,
+						sourceSha256: templateHash,
 					},
 				};
 				await this.setForeignObjectAsync(scriptId, updated);
@@ -976,6 +1008,7 @@ class BlinkAdapter extends utils.Adapter {
 				native: {
 					...(template?.native || {}),
 					scriptVersion: templateVersion,
+					sourceSha256: crypto.createHash('sha256').update(source).digest('hex'),
 				},
 			};
 
