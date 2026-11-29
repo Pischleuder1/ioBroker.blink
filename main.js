@@ -1116,6 +1116,65 @@ class BlinkAdapter extends utils.Adapter {
 		for (const cam of cameras) {
 			const devId = this.sanitizeId(cam.id || cam.name);
 			const base = `cameras.${devId}`;
+
+			// Nach einem Adapter-Neustart kann v4 zeitweise fehlen.
+			// Eine zuvor bestaetigte Dunlin-Kennung nur mit
+			// passender Kamera-, Netzwerk- und Account-ID laden.
+			if (
+				!this.camerasById.has(devId) &&
+				cam.apiType === 'owl' &&
+				cam.id != null &&
+				cam.network_id != null &&
+				accountId != null &&
+				!String(cam.device_type || '')
+					.toLowerCase()
+					.startsWith('dunlin')
+			) {
+				const [savedType, savedNetwork, savedAccount] = await Promise.all([
+					this.getStateAsync(`${base}.info.device_type`),
+					this.getStateAsync(`${base}.info.network_id`),
+					this.getStateAsync(`${base}.info.account_id`),
+				]);
+
+				const type = String(savedType?.val || '').toLowerCase();
+				const isDunlin = type === 'dunlin' || type === 'dunlin_camera';
+
+				if (
+					isDunlin &&
+					savedType?.ack === true &&
+					savedNetwork?.ack === true &&
+					savedAccount?.ack === true &&
+					savedNetwork.val != null &&
+					savedAccount.val != null &&
+					String(savedNetwork.val) === String(cam.network_id) &&
+					String(savedAccount.val) === String(accountId)
+				) {
+					cam.device_type = type;
+					cam.online = null;
+					this.log.debug(`Dunlin type restored from saved states for camera ${devId}`);
+				}
+			}
+
+			const previousCam = this.camerasById.get(devId);
+			const previouslyDunlin = String(previousCam?.device_type || '')
+				.toLowerCase()
+				.startsWith('dunlin');
+
+			if (
+				previouslyDunlin &&
+				String(previousCam.id) === String(cam.id) &&
+				String(previousCam.network_id) === String(cam.network_id) &&
+				!String(cam.device_type || '')
+					.toLowerCase()
+					.startsWith('dunlin')
+			) {
+				cam.device_type = previousCam.device_type;
+				cam.firmware = previousCam.firmware;
+				cam.thumbnail = previousCam.thumbnail;
+				cam.name = previousCam.name;
+				cam.online = null;
+			}
+
 			this.camerasById.set(devId, cam);
 
 			await this.ensureDeviceObjects(base, cam);
@@ -1157,6 +1216,16 @@ class BlinkAdapter extends utils.Adapter {
 		await this.ensureState(`${base}.info.serial`, 'Serial', 'string', 'info.serial', false);
 		await this.ensureState(`${base}.info.network_id`, 'Network ID', 'number', 'value', false);
 		await this.ensureState(`${base}.info.type`, 'Camera model (Blink type)', 'string', 'info.model', false);
+		await this.ensureState(`${base}.info.device_type`, 'Blink device type', 'string', 'info.model', false);
+		await this.ensureState(`${base}.info.firmware`, 'Firmware version', 'string', 'text', false);
+		await this.ensureState(`${base}.status.online`, 'Camera online', 'boolean', 'indicator.reachable', false);
+		await this.ensureState(
+			`${base}.status.online_known`,
+			'Camera online status is currently confirmed',
+			'boolean',
+			'indicator',
+			false,
+		);
 		await this.ensureState(`${base}.info.account_id`, 'Account ID', 'string', 'text', false);
 
 		await this.ensureState(`${base}.status.battery`, 'Battery (V)', 'number', 'value.battery', false, {
@@ -1378,6 +1447,25 @@ class BlinkAdapter extends utils.Adapter {
 		// apiType (owl/doorbell/camera) als State, damit externe Helfer (z. B. das
 		// blink-video-url-server-Script) den korrekten LiveView-Endpoint wählen.
 		await this.setStateAsync(`${base}.info.type`, apiType || 'camera', true);
+		if (cam.device_type != null) {
+			await this.setStateAsync(`${base}.info.device_type`, String(cam.device_type), true);
+		}
+		if (cam.firmware != null) {
+			await this.setStateAsync(`${base}.info.firmware`, String(cam.firmware), true);
+		}
+		if (typeof cam.online === 'boolean') {
+			await this.setStateAsync(`${base}.status.online`, cam.online, true);
+		}
+
+		if (
+			String(cam.device_type || '')
+				.toLowerCase()
+				.startsWith('dunlin')
+		) {
+			// Nur eine frische v4-Antwort bestaetigt den Status.
+			await this.setStateAsync(`${base}.status.online_known`, typeof cam.online === 'boolean', true);
+		}
+
 		// Account ID pro Kamera spiegeln (das JS-Script sucht u. a. hier).
 		if (accountId) {
 			await this.setStateAsync(`${base}.info.account_id`, String(accountId), true);
@@ -1535,7 +1623,11 @@ class BlinkAdapter extends utils.Adapter {
 					cam.id,
 					cam.thumbnail,
 					file,
-					cam.apiType,
+					String(cam.device_type || '')
+						.toLowerCase()
+						.startsWith('dunlin')
+						? 'dunlin'
+						: cam.apiType,
 					snapshotInfo,
 				);
 				await this.setLiveStates(devId, file, snapshotInfo.capturedAt);
@@ -1804,7 +1896,17 @@ class BlinkAdapter extends utils.Adapter {
 				batteryLevel: this.toNum(cam.battery_state) ?? null,
 			};
 			const fetchSnapshot = async () => {
-				return await blinkApi.snapshotBuffer(this.session, cam.network_id, cam.id, cam.thumbnail, cam.apiType);
+				return await blinkApi.snapshotBuffer(
+					this.session,
+					cam.network_id,
+					cam.id,
+					cam.thumbnail,
+					String(cam.device_type || '')
+						.toLowerCase()
+						.startsWith('dunlin')
+						? 'dunlin'
+						: cam.apiType,
+				);
 			};
 			this.mjpegServer.registerCamera(devId, meta, fetchSnapshot);
 		}
@@ -1982,7 +2084,13 @@ class BlinkAdapter extends utils.Adapter {
 
 			// Modellbasierte Vorabprüfung (schnellster Weg, kein API-Call):
 			// white/xt/xt2 können keinen echten LiveView.
-			const modelIncapable = cam.liveViewCapable === false;
+			const isDunlin = String(cam.device_type || '')
+				.toLowerCase()
+				.startsWith('dunlin');
+
+			// Dunlin: alte Owl-LiveView-API nicht verwenden.
+			// Stattdessen nur den lesenden MJPEG-Thumbnail-Fallback.
+			const modelIncapable = cam.liveViewCapable === false || isDunlin;
 
 			// Selbstlernend: wenn diese Kamera in der Vergangenheit bereits als "kann keinen
 			// echten LiveView" markiert wurde, gehen wir sofort in den MJPEG-Fallback.
@@ -2179,6 +2287,14 @@ class BlinkAdapter extends utils.Adapter {
 					await this.stopRealLive(devId, 'manual');
 					await this.setStateAsync(this.stripNs(id), false, true);
 				} else if (cmd === 'motion_detect') {
+					// Dunlin: alte Owl-Steuerbefehle nicht verwenden.
+					if (
+						String(cam.device_type || '')
+							.toLowerCase()
+							.startsWith('dunlin')
+					) {
+						throw new Error('Dunlin motion control is not supported yet');
+					}
 					const enable = state.val === true;
 					await blinkApi.setMotion(this.session, cam.network_id, cam.id, enable, cam.apiType);
 					await this.setStateAsync(`cameras.${devId}.status.motion_detect_enabled`, enable, true);
@@ -2195,7 +2311,11 @@ class BlinkAdapter extends utils.Adapter {
 						cam.id,
 						cam.thumbnail,
 						file,
-						cam.apiType,
+						String(cam.device_type || '')
+							.toLowerCase()
+							.startsWith('dunlin')
+							? 'dunlin'
+							: cam.apiType,
 						snapshotInfo,
 					);
 					await this.setLiveStates(devId, file, snapshotInfo.capturedAt);
