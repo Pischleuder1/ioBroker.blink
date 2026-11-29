@@ -2518,6 +2518,20 @@ class BlinkAdapter extends utils.Adapter {
 			}
 
 			const candidate = path.join(targetDir, entry.name);
+
+			// A marked MP4 has not been published successfully.
+			// It must never satisfy the duplicate check.
+			const markerFile = path.join(targetDir, `.${entry.name}.blink-reservation`);
+
+			try {
+				await fs.promises.lstat(markerFile);
+				continue;
+			} catch (e) {
+				if (e.code !== 'ENOENT') {
+					throw e;
+				}
+			}
+
 			const stat = await fs.promises.stat(candidate);
 
 			if (!stat.isFile() || stat.size !== sourceStat.size) {
@@ -2616,7 +2630,6 @@ class BlinkAdapter extends utils.Adapter {
 			}
 
 			const videoId = this.safeArchiveSegment(res?.id || res?.video_id || path.parse(sourceFile).name, 'clip');
-			const source = this.safeArchiveSegment(res?.source || 'clip', 'clip');
 			const ts = this.archiveTimestamp(res?.created_at);
 			const existing = await this.findIdenticalArchivedVideo(targetDir, devId, videoId, sourceFile);
 
@@ -2625,8 +2638,13 @@ class BlinkAdapter extends utils.Adapter {
 				return false;
 			}
 
-			const baseName = `${ts}_${this.safeArchiveSegment(devId)}_${source}`;
-			const temporaryFile = path.join(targetDir, `.${crypto.randomUUID()}.blink-archive.tmp`);
+			// Compact local timestamp with explicit UTC offset.
+			const shortTimestamp = ts.replace(
+				/^(\d{4}-\d{2}-\d{2})T(\d{2}-\d{2}-\d{2})(?:-\d{3})?([+-]\d{4})$/,
+				'$1_$2$3',
+			);
+			const operationId = crypto.randomUUID();
+			const temporaryFile = path.join(targetDir, `.${operationId}.blink-archive.tmp`);
 
 			const sourceStat = await fs.promises.stat(sourceFile);
 			const sourceHash = await this.archiveFileHash(sourceFile);
@@ -2647,32 +2665,97 @@ class BlinkAdapter extends utils.Adapter {
 					throw new Error('Temporary archive copy SHA-256 mismatch');
 				}
 
-				// Unique final names avoid ordinary collisions across processes.
-				// Keep the numeric video ID at the end for the archive grid.
-				for (let attempt = 0; attempt < 5; attempt++) {
-					const candidate = path.join(
-						targetDir,
-						`${baseName}_sha256-${sourceHash}_archive-${crypto.randomUUID()}_${videoId}.mp4`,
-					);
+				// The complete SHA-256 hash has already been
+				// verified against the temporary archive copy.
+				const cameraId = this.safeArchiveSegment(devId);
+				const hashPrefix = sourceHash.slice(0, 8);
+				const namePrefix = `${shortTimestamp}_${cameraId}_${hashPrefix}`;
+
+				// A marker protects the target throughout publication.
+				for (let attempt = 0; attempt < 10; attempt++) {
+					const unique = attempt === 0 ? '' : `_unique-${crypto.randomUUID()}`;
+
+					const candidate = path.join(targetDir, `${namePrefix}${unique}_${videoId}.mp4`);
+
+					const markerFile = path.join(targetDir, `.${path.basename(candidate)}.blink-reservation`);
+
+					let markerOwned = false;
+					let preserveMarker = false;
 
 					try {
-						await fs.promises.lstat(candidate);
-					} catch (e) {
-						if (e.code !== 'ENOENT') {
+						const markerHandle = await fs.promises.open(markerFile, 'wx');
+
+						markerOwned = true;
+
+						try {
+							await markerHandle.writeFile(
+								JSON.stringify({
+									format: 'blink-archive-reservation-v1',
+									file: path.basename(candidate),
+									token: operationId,
+								}),
+							);
+						} finally {
+							await markerHandle.close();
+						}
+
+						// No empty MP4 reservation is created.
+						// COPYFILE_EXCL refuses existing destinations.
+						// Once copying starts, keep the marker on errors.
+						preserveMarker = true;
+
+						try {
+							await fs.promises.copyFile(temporaryFile, candidate, fs.constants.COPYFILE_EXCL);
+						} catch (e) {
+							if (e.code === 'EEXIST') {
+								preserveMarker = false;
+								continue;
+							}
 							throw e;
 						}
 
+						// The target is not published until both
+						// its length and full SHA-256 are verified.
+						const targetStat = await fs.promises.lstat(candidate);
+
+						if (!targetStat.isFile() || targetStat.size <= 0 || targetStat.size !== sourceStat.size) {
+							throw new Error('Published archive copy has an invalid size');
+						}
+
+						if ((await this.archiveFileHash(candidate)) !== sourceHash) {
+							throw new Error('Published archive copy SHA-256 mismatch');
+						}
+
+						// Removing the marker makes the MP4 visible
+						// to Grid and the direct HTTP archive route.
+						await fs.promises.unlink(markerFile);
+						markerOwned = false;
+
 						targetFile = candidate;
 						break;
+					} catch (e) {
+						if (e.code === 'EEXIST') {
+							continue;
+						}
+						throw e;
+					} finally {
+						// On partial-copy or verification failure,
+						// preserve the marker and the MP4.
+						if (markerOwned && !preserveMarker) {
+							try {
+								await fs.promises.unlink(markerFile);
+							} catch (e) {
+								if (e.code !== 'ENOENT') {
+									this.log.warn(`Archive marker cleanup failed: ${e.message}`);
+								}
+							}
+						}
 					}
 				}
 
 				if (!targetFile) {
 					throw new Error('Could not allocate a unique archive filename');
 				}
-
-				// Same-directory rename publishes the completed copy.
-				await fs.promises.rename(temporaryFile, targetFile);
 			} finally {
 				try {
 					await fs.promises.unlink(temporaryFile);
