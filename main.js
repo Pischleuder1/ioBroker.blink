@@ -1761,16 +1761,16 @@ class BlinkAdapter extends utils.Adapter {
 				}
 
 				const u = new URL(req.url, `http://127.0.0.1:${port}`);
-const token = u.searchParams.get('token');
+				const token = u.searchParams.get('token');
 
-                if (!validHlsToken(token, this.cfg.streamToken)) {
-                    res.writeHead(401, {
-                        'Content-Type': 'text/plain; charset=utf-8',
-                        'Cache-Control': 'no-store',
-                    });
-                    res.end('Unauthorized');
-                    return;
-                }
+				if (!validHlsToken(token, this.cfg.streamToken)) {
+					res.writeHead(401, {
+						'Content-Type': 'text/plain; charset=utf-8',
+						'Cache-Control': 'no-store',
+					});
+					res.end('Unauthorized');
+					return;
+				}
 
 				const m = u.pathname.match(/^\/live\/([^/]+)\/([^/]+)$/);
 				if (!m) {
@@ -1792,11 +1792,7 @@ const token = u.searchParams.get('token');
 				if (liveSession?.backend === 'dunlin_immi') {
 					const controller = this.liveProcesses.get(devId);
 
-					if (
-						!controller ||
-						typeof controller.isRunning !== 'function' ||
-						!controller.isRunning()
-					) {
+					if (!controller || typeof controller.isRunning !== 'function' || !controller.isRunning()) {
 						res.writeHead(503, {
 							'Content-Type': 'text/plain; charset=utf-8',
 							'Cache-Control': 'no-store',
@@ -1805,26 +1801,15 @@ const token = u.searchParams.get('token');
 						return;
 					}
 
-					prepareDunlinHlsResponse(
-						controller,
-						filename,
-						this.cfg.streamToken,
-					)
+					prepareDunlinHlsResponse(controller, filename, this.cfg.streamToken)
 						.then(result => {
 							if (res.destroyed || res.writableEnded) {
 								return;
 							}
 
-							res.writeHead(
-								result.statusCode,
-								result.headers,
-							);
+							res.writeHead(result.statusCode, result.headers);
 
-							res.end(
-								req.method === 'HEAD'
-									? undefined
-									: result.body,
-							);
+							res.end(req.method === 'HEAD' ? undefined : result.body);
 						})
 						.catch(() => {
 							if (res.destroyed || res.writableEnded) {
@@ -1877,20 +1862,14 @@ const token = u.searchParams.get('token');
 							let protectedPlaylist;
 
 							try {
-								protectedPlaylist = protectHlsPlaylist(
-									playlist,
-									this.cfg.streamToken,
-								);
+								protectedPlaylist = protectHlsPlaylist(playlist, this.cfg.streamToken);
 							} catch {
 								res.writeHead(422, headers);
 								res.end();
 								return;
 							}
 
-							const body = Buffer.from(
-								protectedPlaylist,
-								'utf8',
-							);
+							const body = Buffer.from(protectedPlaylist, 'utf8');
 
 							res.writeHead(200, {
 								...headers,
@@ -2110,13 +2089,8 @@ const token = u.searchParams.get('token');
 
 		const streamToken = this.cfg.streamToken;
 
-		if (
-			typeof streamToken !== 'string' ||
-			!streamToken
-		) {
-			throw new Error(
-				'HLS streaming requires a configured stream token'
-			);
+		if (typeof streamToken !== 'string' || !streamToken) {
+			throw new Error('HLS streaming requires a configured stream token');
 		}
 
 		await this.startHlsServer();
@@ -2240,27 +2214,18 @@ const token = u.searchParams.get('token');
 	}
 
 	isLiveStartCurrent(devId, generation) {
-		return (
-			!this.liveShuttingDown &&
-			this.getLiveStartGeneration(devId) === generation
-		);
+		return !this.liveShuttingDown && this.getLiveStartGeneration(devId) === generation;
 	}
 
 	async startDunlinImmiBackend(devId, cam, generation) {
-		if (
-			this.cfg?.dunlinLiveViewEnabled !== true ||
-			!this.isLiveStartCurrent(devId, generation)
-		) {
+		if (this.cfg?.dunlinLiveViewEnabled !== true || !this.isLiveStartCurrent(devId, generation)) {
 			throw new Error('Dunlin IMMI LiveView not enabled or cancelled');
 		}
 
 		const accountState = await this.getStateAsync('info.account_id');
 		const accountId = String(accountState?.val ?? '');
 
-		if (
-			accountState?.ack !== true ||
-			!/^[1-9][0-9]*$/.test(accountId)
-		) {
+		if (accountState?.ack !== true || !/^[1-9][0-9]*$/.test(accountId)) {
 			throw new Error('Verified Blink account ID unavailable');
 		}
 
@@ -2297,68 +2262,61 @@ const token = u.searchParams.get('token');
 		this.liveStartAbortControllers.set(devId, startControl);
 
 		try {
-		const result = await startDunlinImmiLive({
-			enabled: this.cfg.dunlinLiveViewEnabled === true,
-			accountId,
-			networkId: cam.network_id,
-			cameraId: cam.id,
-			deviceType: String(cam.device_type || '').toLowerCase(),
-			serial: cam.serial,
-			startupTimeoutMs,
-			signal: abortController.signal,
-			isCancelled: () =>
-				!this.isLiveStartCurrent(devId, generation),
-			request: ({ method, path, body, signal, timeoutMs }) =>
-				blinkApi.requestDunlinLiveView(this.session, {
-					enabled: this.cfg.dunlinLiveViewEnabled === true,
-					method,
-					path,
-					body,
-					signal,
-					timeoutMs,
-				}),
-		});
+			const result = await startDunlinImmiLive({
+				enabled: this.cfg.dunlinLiveViewEnabled === true,
+				accountId,
+				networkId: cam.network_id,
+				cameraId: cam.id,
+				deviceType: String(cam.device_type || '').toLowerCase(),
+				serial: cam.serial,
+				startupTimeoutMs,
+				signal: abortController.signal,
+				isCancelled: () => !this.isLiveStartCurrent(devId, generation),
+				request: ({ method, path, body, signal, timeoutMs }) =>
+					blinkApi.requestDunlinLiveView(this.session, {
+						enabled: this.cfg.dunlinLiveViewEnabled === true,
+						method,
+						path,
+						body,
+						signal,
+						timeoutMs,
+					}),
+			});
 
-		// Ab hier existiert ein realer IMMI-Prozess.
-		// Fehler bei der URL-Erstellung dürfen ihn nicht
-		// ohne registrierten Controller zurücklassen.
-		try {
-			const publicUrl =
-				`http://${this.resolveStreamHost()}:${this.cfg.hlsPort}` +
-				`/live/${encodeURIComponent(String(devId))}/index.m3u8` +
-				`?token=${encodeURIComponent(token)}`;
+			// Ab hier existiert ein realer IMMI-Prozess.
+			// Fehler bei der URL-Erstellung dürfen ihn nicht
+			// ohne registrierten Controller zurücklassen.
+			try {
+				const publicUrl =
+					`http://${this.resolveStreamHost()}:${this.cfg.hlsPort}` +
+					`/live/${encodeURIComponent(String(devId))}/index.m3u8` +
+					`?token=${encodeURIComponent(token)}`;
 
-			if (
-				abortController.signal.aborted ||
-				!this.isLiveStartCurrent(devId, generation)
-			) {
-				const error = new Error('Dunlin LiveView start cancelled');
-				error.code = 'DUNLIN_START_CANCELLED';
+				if (abortController.signal.aborted || !this.isLiveStartCurrent(devId, generation)) {
+					const error = new Error('Dunlin LiveView start cancelled');
+					error.code = 'DUNLIN_START_CANCELLED';
+					throw error;
+				}
+
+				// Kein await zwischen Rückgabe und Registrierung
+				// des Controllers im aufrufenden startRealLive().
+				return {
+					...result,
+					publicUrl,
+				};
+			} catch (error) {
+				try {
+					result.controller?.stop();
+				} catch {
+					// Ursprünglichen Fehler beibehalten.
+				}
+
 				throw error;
 			}
-
-			// Kein await zwischen Rückgabe und Registrierung
-			// des Controllers im aufrufenden startRealLive().
-			return {
-				...result,
-				publicUrl,
-			};
-		} catch (error) {
-			try {
-				result.controller?.stop();
-			} catch {
-				// Ursprünglichen Fehler beibehalten.
-			}
-
-			throw error;
-		}
 		} finally {
 			clearTimeout(startupTimer);
 
-			if (
-				this.liveStartAbortControllers.get(devId) ===
-				startControl
-			) {
+			if (this.liveStartAbortControllers.get(devId) === startControl) {
 				this.liveStartAbortControllers.delete(devId);
 			}
 		}
@@ -2377,9 +2335,7 @@ const token = u.searchParams.get('token');
 
 		// Pro Kamera nur einen LiveView-Start gleichzeitig zulassen.
 		if (this.liveStartInProgress.has(devId)) {
-			this.log.debug(
-				`LiveView start already in progress for ${devId}`,
-			);
+			this.log.debug(`LiveView start already in progress for ${devId}`);
 			return;
 		}
 
@@ -2398,226 +2354,221 @@ const token = u.searchParams.get('token');
 			await this.stopRealLive(devId, 'restart');
 			assertStartCurrent();
 
-		await this.setRealLiveStates(devId, {
-			mode: 'starting',
-			active: false,
-			url: '',
-			expires_at: '',
-			last_error: '',
-			session_id: '',
-			backend: '',
-		});
-
-		try {
-			let backend = '';
-			let publicUrl = '';
-			let sessionId = '';
-			let expiresAt = new Date(Date.now() + 30000).toISOString();
-
-			let usedFallback = false;
-
-			// Modellbasierte Vorabprüfung (schnellster Weg, kein API-Call):
-			// white/xt/xt2 können keinen echten LiveView.
-			const isDunlin = String(cam.device_type || '')
-				.toLowerCase()
-				.startsWith('dunlin');
-
-			// Dunlin: alte Owl-LiveView-API nicht verwenden.
-			// Stattdessen nur den lesenden MJPEG-Thumbnail-Fallback.
-			const modelIncapable = cam.liveViewCapable === false || isDunlin;
-
-			// Selbstlernend: wenn diese Kamera in der Vergangenheit bereits als "kann keinen
-			// echten LiveView" markiert wurde, gehen wir sofort in den MJPEG-Fallback.
-			const unsupportedStateId = `cameras.${devId}.live.unsupported`;
-			let unsupportedCached = false;
-			try {
-				const cachedState = await this.getStateAsync(unsupportedStateId);
-				unsupportedCached = cachedState?.val === true;
-			} catch {
-				// State noch nicht vorhanden – kein Problem, gilt als "nicht markiert".
-			}
-
-			assertStartCurrent();
-
-			if (isDunlin && this.cfg?.dunlinLiveViewEnabled === true) {
-				try {
-					const dunlin = await this.startDunlinImmiBackend(
-						devId,
-						cam,
-						startGeneration,
-					);
-
-					// Sofort registrieren, damit die bestehende
-					// Stop-/Fehlerbereinigung den Controller findet.
-					this.liveProcesses.set(devId, dunlin.controller);
-					assertStartCurrent();
-
-					backend = dunlin.backend;
-					publicUrl = dunlin.publicUrl;
-					sessionId = `dunlin-${dunlin.commandId}`;
-				} catch (e) {
-					// Ein abgebrochener Start darf nicht über
-					// MJPEG als neue Sitzung reaktiviert werden.
-					if (!this.isLiveStartCurrent(devId, startGeneration)) {
-						throw e;
-					}
-
-					// Eventuell registrierte Prozesse bereinigen,
-					// bevor der MJPEG-Fallback beginnt.
-					await this.stopRealLive(devId, 'start_error');
-					assertStartCurrent();
-
-					this.log.warn(
-						`Experimental Dunlin LiveView failed for ${devId}; ` +
-						`using MJPEG fallback: ${e?.message || e}`,
-					);
-					usedFallback = true;
-				}
-			} else if (modelIncapable || unsupportedCached) {
-				this.log.debug(
-					`LiveView for ${devId} (${cam.name || devId}) is not supported (model '${cam.model || '?'}'), using MJPEG fallback.`,
-				);
-				usedFallback = true;
-			} else if (typeof blinkApi.startLiveView === 'function') {
-				try {
-					const live = await blinkApi.startLiveView(this.session, cam.network_id, cam.id, cam.apiType);
-					backend = String(live?.backend || '');
-					sessionId = String(live?.sessionId || '');
-					expiresAt = String(live?.expiresAt || expiresAt);
-
-					if (backend === 'blink_direct') {
-						publicUrl = String(live?.sourceUrl || '');
-					} else if (backend === 'rtsp_hls') {
-						publicUrl = await this.startHlsProxy(devId, live);
-					} else {
-						throw new Error(`Unknown live backend: ${backend || 'empty'}`);
-					}
-
-					// Erfolg: einen evtl. zuvor gesetzten unsupported-Marker zurücknehmen.
-					await this.setStateAsync(unsupportedStateId, false, true);
-				} catch (e) {
-					if (this.isLiveViewUnsupportedError(e)) {
-						this.log.info(
-							`LiveView for ${devId} (${cam.name || devId}) is permanently marked as unsupported (${e?.message || e}). Future attempts will use the MJPEG fallback directly.`,
-						);
-						try {
-							await this.setStateAsync(unsupportedStateId, true, true);
-						} catch (markErr) {
-							this.log.debug(`Unsupported marker could not be set: ${markErr?.message || markErr}`);
-						}
-					} else {
-						this.log.warn(`startLiveView failed, using MJPEG fallback for ${devId}: ${e?.message || e}`);
-					}
-					usedFallback = true;
-				}
-			} else {
-				usedFallback = true;
-			}
-
-			assertStartCurrent();
-
-			if (usedFallback) {
-				if (!this.mjpegServer) {
-					throw new Error('Neither real LiveView nor MJPEG server is available');
-				}
-				this.requestLive(devId);
-				backend = 'mjpeg_fallback';
-				publicUrl = this.mjpegServer.streamUrl(devId);
-				sessionId = `mjpeg-${Date.now()}`;
-				expiresAt = new Date(Date.now() + 30000).toISOString();
-			}
-
-			assertStartCurrent();
-
-			this.liveSessions.set(devId, {
-				sessionId,
-				backend,
-				publicUrl,
-				expiresAt,
-				networkId: cam.network_id,
-				cameraId: cam.id,
-				apiType: cam.apiType || 'camera',
-			});
-
 			await this.setRealLiveStates(devId, {
-				mode: 'running',
-				active: true,
-				url: publicUrl,
-				expires_at: expiresAt,
-				session_id: sessionId,
-				backend,
+				mode: 'starting',
+				active: false,
+				url: '',
+				expires_at: '',
+				last_error: '',
+				session_id: '',
+				backend: '',
 			});
 
-			assertStartCurrent();
-
-			const t = this.setTimeout(() => {
-				this.stopRealLive(devId, 'timeout').catch(e =>
-					this.log.warn(`stopRealLive timeout ${devId}: ${e?.message || e}`),
-				);
-			}, 30000);
-			this.liveStopTimers.set(devId, t);
-		} catch (e) {
-			const cancelled =
-				!this.isLiveStartCurrent(devId, startGeneration);
-
-			// Startfehler: Eine bereits angelegte Sitzung und
-			// zugehörige Prozesse zuverlässig bereinigen.
-			// Der ursprüngliche Fehler bleibt erhalten.
 			try {
-				await this.stopRealLive(devId, 'start_error');
-			} catch (cleanupError) {
-				this.log.debug(
-					`LiveView cleanup failed for ${devId}: ${cleanupError?.message || cleanupError}`,
-				);
-			}
+				let backend = '';
+				let publicUrl = '';
+				let sessionId = '';
+				let expiresAt = new Date(Date.now() + 30000).toISOString();
 
-			// Zusätzliche lokale Absicherung, falls die
-			// reguläre Bereinigung vorzeitig abgebrochen wurde.
-			const leftover = this.liveProcesses.get(devId);
+				let usedFallback = false;
 
-			if (leftover) {
+				// Modellbasierte Vorabprüfung (schnellster Weg, kein API-Call):
+				// white/xt/xt2 können keinen echten LiveView.
+				const isDunlin = String(cam.device_type || '')
+					.toLowerCase()
+					.startsWith('dunlin');
+
+				// Dunlin: alte Owl-LiveView-API nicht verwenden.
+				// Stattdessen nur den lesenden MJPEG-Thumbnail-Fallback.
+				const modelIncapable = cam.liveViewCapable === false || isDunlin;
+
+				// Selbstlernend: wenn diese Kamera in der Vergangenheit bereits als "kann keinen
+				// echten LiveView" markiert wurde, gehen wir sofort in den MJPEG-Fallback.
+				const unsupportedStateId = `cameras.${devId}.live.unsupported`;
+				let unsupportedCached = false;
 				try {
-					if (typeof leftover.stop === 'function') {
-						leftover.stop();
-					} else if (typeof leftover.kill === 'function') {
-						leftover.kill('SIGTERM');
+					const cachedState = await this.getStateAsync(unsupportedStateId);
+					unsupportedCached = cachedState?.val === true;
+				} catch {
+					// State noch nicht vorhanden – kein Problem, gilt als "nicht markiert".
+				}
+
+				assertStartCurrent();
+
+				if (isDunlin && this.cfg?.dunlinLiveViewEnabled === true) {
+					try {
+						const dunlin = await this.startDunlinImmiBackend(devId, cam, startGeneration);
+
+						// Sofort registrieren, damit die bestehende
+						// Stop-/Fehlerbereinigung den Controller findet.
+						this.liveProcesses.set(devId, dunlin.controller);
+						assertStartCurrent();
+
+						backend = dunlin.backend;
+						publicUrl = dunlin.publicUrl;
+						sessionId = `dunlin-${dunlin.commandId}`;
+					} catch (e) {
+						// Ein abgebrochener Start darf nicht über
+						// MJPEG als neue Sitzung reaktiviert werden.
+						if (!this.isLiveStartCurrent(devId, startGeneration)) {
+							throw e;
+						}
+
+						// Eventuell registrierte Prozesse bereinigen,
+						// bevor der MJPEG-Fallback beginnt.
+						await this.stopRealLive(devId, 'start_error');
+						assertStartCurrent();
+
+						this.log.warn(
+							`Experimental Dunlin LiveView failed for ${devId}; ` +
+								`using MJPEG fallback: ${e?.message || e}`,
+						);
+						usedFallback = true;
 					}
-				} catch {
-					// Ursprünglichen Startfehler erhalten.
+				} else if (modelIncapable || unsupportedCached) {
+					this.log.debug(
+						`LiveView for ${devId} (${cam.name || devId}) is not supported (model '${cam.model || '?'}'), using MJPEG fallback.`,
+					);
+					usedFallback = true;
+				} else if (typeof blinkApi.startLiveView === 'function') {
+					try {
+						const live = await blinkApi.startLiveView(this.session, cam.network_id, cam.id, cam.apiType);
+						backend = String(live?.backend || '');
+						sessionId = String(live?.sessionId || '');
+						expiresAt = String(live?.expiresAt || expiresAt);
+
+						if (backend === 'blink_direct') {
+							publicUrl = String(live?.sourceUrl || '');
+						} else if (backend === 'rtsp_hls') {
+							publicUrl = await this.startHlsProxy(devId, live);
+						} else {
+							throw new Error(`Unknown live backend: ${backend || 'empty'}`);
+						}
+
+						// Erfolg: einen evtl. zuvor gesetzten unsupported-Marker zurücknehmen.
+						await this.setStateAsync(unsupportedStateId, false, true);
+					} catch (e) {
+						if (this.isLiveViewUnsupportedError(e)) {
+							this.log.info(
+								`LiveView for ${devId} (${cam.name || devId}) is permanently marked as unsupported (${e?.message || e}). Future attempts will use the MJPEG fallback directly.`,
+							);
+							try {
+								await this.setStateAsync(unsupportedStateId, true, true);
+							} catch (markErr) {
+								this.log.debug(`Unsupported marker could not be set: ${markErr?.message || markErr}`);
+							}
+						} else {
+							this.log.warn(
+								`startLiveView failed, using MJPEG fallback for ${devId}: ${e?.message || e}`,
+							);
+						}
+						usedFallback = true;
+					}
+				} else {
+					usedFallback = true;
 				}
 
-				this.liveProcesses.delete(devId);
-			}
+				assertStartCurrent();
 
-			this.liveSessions.delete(devId);
+				if (usedFallback) {
+					if (!this.mjpegServer) {
+						throw new Error('Neither real LiveView nor MJPEG server is available');
+					}
+					this.requestLive(devId);
+					backend = 'mjpeg_fallback';
+					publicUrl = this.mjpegServer.streamUrl(devId);
+					sessionId = `mjpeg-${Date.now()}`;
+					expiresAt = new Date(Date.now() + 30000).toISOString();
+				}
 
-			const leftoverTimer = this.liveStopTimers.get(devId);
+				assertStartCurrent();
 
-			if (leftoverTimer) {
-				clearTimeout(leftoverTimer);
-				this.liveStopTimers.delete(devId);
-			}
+				this.liveSessions.set(devId, {
+					sessionId,
+					backend,
+					publicUrl,
+					expiresAt,
+					networkId: cam.network_id,
+					cameraId: cam.id,
+					apiType: cam.apiType || 'camera',
+				});
 
-			if (!this.liveShuttingDown) {
+				await this.setRealLiveStates(devId, {
+					mode: 'running',
+					active: true,
+					url: publicUrl,
+					expires_at: expiresAt,
+					session_id: sessionId,
+					backend,
+				});
+
+				assertStartCurrent();
+
+				const t = this.setTimeout(() => {
+					this.stopRealLive(devId, 'timeout').catch(e =>
+						this.log.warn(`stopRealLive timeout ${devId}: ${e?.message || e}`),
+					);
+				}, 30000);
+				this.liveStopTimers.set(devId, t);
+			} catch (e) {
+				const cancelled = !this.isLiveStartCurrent(devId, startGeneration);
+
+				// Startfehler: Eine bereits angelegte Sitzung und
+				// zugehörige Prozesse zuverlässig bereinigen.
+				// Der ursprüngliche Fehler bleibt erhalten.
 				try {
-					await this.setRealLiveStates(devId, {
-						mode: cancelled ? 'idle' : 'error',
-						active: false,
-						url: '',
-						expires_at: '',
-						session_id: '',
-						backend: '',
-						last_error: cancelled ? '' : (e?.message || String(e)),
-					});
-				} catch {
-					// Bereinigung nicht rückgängig machen.
+					await this.stopRealLive(devId, 'start_error');
+				} catch (cleanupError) {
+					this.log.debug(`LiveView cleanup failed for ${devId}: ${cleanupError?.message || cleanupError}`);
+				}
+
+				// Zusätzliche lokale Absicherung, falls die
+				// reguläre Bereinigung vorzeitig abgebrochen wurde.
+				const leftover = this.liveProcesses.get(devId);
+
+				if (leftover) {
+					try {
+						if (typeof leftover.stop === 'function') {
+							leftover.stop();
+						} else if (typeof leftover.kill === 'function') {
+							leftover.kill('SIGTERM');
+						}
+					} catch {
+						// Ursprünglichen Startfehler erhalten.
+					}
+
+					this.liveProcesses.delete(devId);
+				}
+
+				this.liveSessions.delete(devId);
+
+				const leftoverTimer = this.liveStopTimers.get(devId);
+
+				if (leftoverTimer) {
+					clearTimeout(leftoverTimer);
+					this.liveStopTimers.delete(devId);
+				}
+
+				if (!this.liveShuttingDown) {
+					try {
+						await this.setRealLiveStates(devId, {
+							mode: cancelled ? 'idle' : 'error',
+							active: false,
+							url: '',
+							expires_at: '',
+							session_id: '',
+							backend: '',
+							last_error: cancelled ? '' : e?.message || String(e),
+						});
+					} catch {
+						// Bereinigung nicht rückgängig machen.
+					}
+				}
+
+				if (!cancelled) {
+					this.log.warn(`startRealLive ${devId}: ${e?.message || e}`);
 				}
 			}
-
-			if (!cancelled) {
-				this.log.warn(`startRealLive ${devId}: ${e?.message || e}`);
-			}
-		}
 		} finally {
 			this.liveStartInProgress.delete(devId);
 		}
@@ -2629,8 +2580,7 @@ const token = u.searchParams.get('token');
 		if (reason !== 'restart' && reason !== 'start_error') {
 			this.invalidateLiveStart(devId);
 
-			const pending =
-				this.liveStartAbortControllers.get(devId);
+			const pending = this.liveStartAbortControllers.get(devId);
 
 			if (pending) {
 				pending.controller.abort();
@@ -2681,14 +2631,9 @@ const token = u.searchParams.get('token');
 		try {
 			// Dunlin-IMMI verwendet nur die lokale Prozessbeendigung.
 			// Keine unbestätigten Blink-Stop-Endpunkte aufrufen.
-			const requiresBlinkStop =
-				liveSession.backend !== 'mjpeg_fallback' &&
-				liveSession.backend !== 'dunlin_immi';
+			const requiresBlinkStop = liveSession.backend !== 'mjpeg_fallback' && liveSession.backend !== 'dunlin_immi';
 
-			if (
-				requiresBlinkStop &&
-				typeof blinkApi.stopLiveView === 'function'
-			) {
+			if (requiresBlinkStop && typeof blinkApi.stopLiveView === 'function') {
 				await blinkApi.stopLiveView(this.session, liveSession);
 			}
 		} catch (e) {
