@@ -15,6 +15,9 @@ const { promisify } = require('node:util');
 const execFileAsync = promisify(execFile);
 const blinkApi = require('./lib/blink-api');
 const { MjpegServer } = require('./lib/mjpeg-server');
+const { validHlsToken, protectHlsPlaylist } = require('./lib/hls-token-auth');
+const { prepareDunlinHlsResponse } = require('./lib/dunlin-hls-response');
+const { startDunlinImmiLive } = require('./lib/dunlin-live-orchestrator');
 
 class BlinkAdapter extends utils.Adapter {
 	constructor(options = {}) {
@@ -58,6 +61,10 @@ class BlinkAdapter extends utils.Adapter {
 		this.liveSessions = new Map();
 		this.liveStopTimers = new Map();
 		this.liveProcesses = new Map();
+		this.liveStartInProgress = new Set();
+		this.liveStartGenerations = new Map();
+		this.liveStartAbortControllers = new Map();
+		this.liveShuttingDown = false;
 		this.hlsServer = null;
 		this.sessionAutoClearTried = false;
 	}
@@ -737,6 +744,7 @@ class BlinkAdapter extends utils.Adapter {
 
 		// MJPEG-Streaming-Konfiguration (alle Felder optional, Streaming ist opt-in)
 		const streamEnabled = this.config.streamEnabled === true;
+		const dunlinLiveViewEnabled = this.config.dunlinLiveViewEnabled === true;
 		const streamPort = Math.max(1024, Math.min(65535, Number(this.config.streamPort) || 8089));
 		const hlsPort = Math.max(1024, Math.min(65535, Number(this.config.hlsPort) || streamPort + 1));
 		let streamToken = (this.config.streamToken || '').trim();
@@ -747,10 +755,11 @@ class BlinkAdapter extends utils.Adapter {
 		const streamBatteryMinLevel = Math.max(0, Math.min(3, this.toNum(this.config.streamBatteryMinLevel) ?? 2));
 		const ffmpegPath = (this.config.ffmpegPath || '').trim();
 
-		// Token automatisch generieren, wenn leer und Streaming aktiv – und in
-		// der eigenen Adapter-Konfiguration persistieren, damit der Token nach
-		// einem Restart stabil bleibt und in der Admin-UI erscheint.
-		if (streamEnabled && !streamToken) {
+		// Token automatisch generieren, wenn keiner vorhanden ist.
+		// Der Token wird sowohl für MJPEG als auch für HLS benötigt.
+		// Vorhandene Tokens bleiben unverändert.
+		// Neue Tokens werden in der Adapterkonfiguration gespeichert.
+		if (!streamToken) {
 			streamToken = crypto.randomBytes(16).toString('hex');
 			this.log.info('Stream token was generated automatically and saved to the adapter configuration.');
 			try {
@@ -784,6 +793,7 @@ class BlinkAdapter extends utils.Adapter {
 			batteryWarningCooldownHours,
 			notify,
 			streamEnabled,
+			dunlinLiveViewEnabled,
 			streamPort,
 			hlsPort,
 			streamToken,
@@ -1751,6 +1761,17 @@ class BlinkAdapter extends utils.Adapter {
 				}
 
 				const u = new URL(req.url, `http://127.0.0.1:${port}`);
+const token = u.searchParams.get('token');
+
+                if (!validHlsToken(token, this.cfg.streamToken)) {
+                    res.writeHead(401, {
+                        'Content-Type': 'text/plain; charset=utf-8',
+                        'Cache-Control': 'no-store',
+                    });
+                    res.end('Unauthorized');
+                    return;
+                }
+
 				const m = u.pathname.match(/^\/live\/([^/]+)\/([^/]+)$/);
 				if (!m) {
 					res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1764,6 +1785,63 @@ class BlinkAdapter extends utils.Adapter {
 					res.end('Forbidden');
 					return;
 				}
+				// Dunlin-IMMI wird über den internen HTTP-Proxy
+				// bereitgestellt. Die Tokenprüfung ist bereits erfolgt.
+				const liveSession = this.liveSessions.get(devId);
+
+				if (liveSession?.backend === 'dunlin_immi') {
+					const controller = this.liveProcesses.get(devId);
+
+					if (
+						!controller ||
+						typeof controller.isRunning !== 'function' ||
+						!controller.isRunning()
+					) {
+						res.writeHead(503, {
+							'Content-Type': 'text/plain; charset=utf-8',
+							'Cache-Control': 'no-store',
+						});
+						res.end('Dunlin stream unavailable');
+						return;
+					}
+
+					prepareDunlinHlsResponse(
+						controller,
+						filename,
+						this.cfg.streamToken,
+					)
+						.then(result => {
+							if (res.destroyed || res.writableEnded) {
+								return;
+							}
+
+							res.writeHead(
+								result.statusCode,
+								result.headers,
+							);
+
+							res.end(
+								req.method === 'HEAD'
+									? undefined
+									: result.body,
+							);
+						})
+						.catch(() => {
+							if (res.destroyed || res.writableEnded) {
+								return;
+							}
+
+							res.writeHead(502, {
+								'Content-Type': 'text/plain; charset=utf-8',
+								'Cache-Control': 'no-store',
+							});
+
+							res.end('Dunlin HLS upstream unavailable');
+						});
+
+					return;
+				}
+
 				const filePath = path.join(rootDir, devId, filename);
 				const normRoot = path.resolve(rootDir);
 				const normPath = path.resolve(filePath);
@@ -1772,20 +1850,68 @@ class BlinkAdapter extends utils.Adapter {
 					res.end('Forbidden');
 					return;
 				}
-				fs.stat(normPath, (err, stat) => {
-					if (err || !stat.isFile()) {
+				fs.lstat(normPath, (err, stat) => {
+					if (err || !stat.isFile() || stat.isSymbolicLink()) {
 						res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
 						res.end('File Not Found');
 						return;
 					}
 					const ext = path.extname(filename).toLowerCase();
-					res.writeHead(200, {
+
+					const headers = {
 						'Content-Type': MIME[ext] || 'application/octet-stream',
-						'Content-Length': stat.size,
 						'Cache-Control': 'no-cache, no-store, must-revalidate',
 						Pragma: 'no-cache',
 						Expires: '0',
+						'X-Content-Type-Options': 'nosniff',
+					};
+
+					if (ext === '.m3u8') {
+						fs.readFile(normPath, 'utf8', (readError, playlist) => {
+							if (readError) {
+								res.writeHead(500, headers);
+								res.end();
+								return;
+							}
+
+							let protectedPlaylist;
+
+							try {
+								protectedPlaylist = protectHlsPlaylist(
+									playlist,
+									this.cfg.streamToken,
+								);
+							} catch {
+								res.writeHead(422, headers);
+								res.end();
+								return;
+							}
+
+							const body = Buffer.from(
+								protectedPlaylist,
+								'utf8',
+							);
+
+							res.writeHead(200, {
+								...headers,
+								'Content-Length': body.length,
+							});
+
+							res.end(req.method === 'HEAD' ? undefined : body);
+						});
+						return;
+					}
+
+					res.writeHead(200, {
+						...headers,
+						'Content-Length': stat.size,
 					});
+
+					if (req.method === 'HEAD') {
+						res.end();
+						return;
+					}
+
 					fs.createReadStream(normPath).pipe(res);
 				});
 			} catch (e) {
@@ -1794,10 +1920,44 @@ class BlinkAdapter extends utils.Adapter {
 			}
 		});
 
-		await new Promise((resolve, reject) => {
-			this.hlsServer.once('error', reject);
-			this.hlsServer.listen(port, () => resolve());
-		});
+		const server = this.hlsServer;
+
+		try {
+			await new Promise((resolve, reject) => {
+				const onError = error => {
+					server.removeListener('listening', onListening);
+					reject(error);
+				};
+
+				const onListening = () => {
+					server.removeListener('error', onError);
+					resolve();
+				};
+
+				server.once('error', onError);
+				server.once('listening', onListening);
+
+				try {
+					server.listen(port);
+				} catch (error) {
+					server.removeListener('error', onError);
+					server.removeListener('listening', onListening);
+					reject(error);
+				}
+			});
+		} catch (error) {
+			if (this.hlsServer === server) {
+				this.hlsServer = null;
+			}
+
+			try {
+				server.close();
+			} catch {
+				// Server wurde möglicherweise nie geöffnet.
+			}
+
+			throw error;
+		}
 
 		this.log.info(`HLS server: public URL base http://${this.resolveStreamHost()}:${port}/live/`);
 	}
@@ -1947,6 +2107,18 @@ class BlinkAdapter extends utils.Adapter {
 
 	async startHlsProxy(devId, live) {
 		const { spawn } = require('node:child_process');
+
+		const streamToken = this.cfg.streamToken;
+
+		if (
+			typeof streamToken !== 'string' ||
+			!streamToken
+		) {
+			throw new Error(
+				'HLS streaming requires a configured stream token'
+			);
+		}
+
 		await this.startHlsServer();
 		const outDir = path.join(this.cfg.snapshotDir, 'live', devId);
 		fs.mkdirSync(outDir, { recursive: true });
@@ -2027,7 +2199,7 @@ class BlinkAdapter extends utils.Adapter {
 			throw new Error(`HLS playlist was not created: ${stderr.slice(-500)}`);
 		}
 
-		return `http://${this.resolveStreamHost()}:${this.cfg.hlsPort}/live/${encodeURIComponent(devId)}/index.m3u8`;
+		return `http://${this.resolveStreamHost()}:${this.cfg.hlsPort}/live/${encodeURIComponent(devId)}/index.m3u8?token=${encodeURIComponent(streamToken)}`;
 	}
 
 	/**
@@ -2055,14 +2227,176 @@ class BlinkAdapter extends utils.Adapter {
 		);
 	}
 
+	// Jede Kamera besitzt eine eigene Startgeneration.
+	// Ein Stop-Befehl macht ältere Starts ungültig.
+	getLiveStartGeneration(devId) {
+		return this.liveStartGenerations.get(devId) || 0;
+	}
+
+	invalidateLiveStart(devId) {
+		const next = this.getLiveStartGeneration(devId) + 1;
+		this.liveStartGenerations.set(devId, next);
+		return next;
+	}
+
+	isLiveStartCurrent(devId, generation) {
+		return (
+			!this.liveShuttingDown &&
+			this.getLiveStartGeneration(devId) === generation
+		);
+	}
+
+	async startDunlinImmiBackend(devId, cam, generation) {
+		if (
+			this.cfg?.dunlinLiveViewEnabled !== true ||
+			!this.isLiveStartCurrent(devId, generation)
+		) {
+			throw new Error('Dunlin IMMI LiveView not enabled or cancelled');
+		}
+
+		const accountState = await this.getStateAsync('info.account_id');
+		const accountId = String(accountState?.val ?? '');
+
+		if (
+			accountState?.ack !== true ||
+			!/^[1-9][0-9]*$/.test(accountId)
+		) {
+			throw new Error('Verified Blink account ID unavailable');
+		}
+
+		const token = this.cfg?.streamToken;
+
+		if (typeof token !== 'string' || !token) {
+			throw new Error('HLS stream token unavailable');
+		}
+
+		if (!this.isLiveStartCurrent(devId, generation)) {
+			throw new Error('Dunlin LiveView start cancelled');
+		}
+
+		// Der öffentliche HLS-Server muss bereits verfügbar sein,
+		// bevor eine experimentelle Cloud-Anfrage erfolgt.
+		await this.startHlsServer();
+
+		if (!this.isLiveStartCurrent(devId, generation)) {
+			throw new Error('Dunlin LiveView start cancelled');
+		}
+
+		const abortController = new AbortController();
+		const startupTimeoutMs = 20000;
+
+		const startupTimer = setTimeout(() => {
+			abortController.abort();
+		}, startupTimeoutMs);
+
+		const startControl = {
+			controller: abortController,
+			timer: startupTimer,
+		};
+
+		this.liveStartAbortControllers.set(devId, startControl);
+
+		try {
+		const result = await startDunlinImmiLive({
+			enabled: this.cfg.dunlinLiveViewEnabled === true,
+			accountId,
+			networkId: cam.network_id,
+			cameraId: cam.id,
+			deviceType: String(cam.device_type || '').toLowerCase(),
+			serial: cam.serial,
+			startupTimeoutMs,
+			signal: abortController.signal,
+			isCancelled: () =>
+				!this.isLiveStartCurrent(devId, generation),
+			request: ({ method, path, body, signal, timeoutMs }) =>
+				blinkApi.requestDunlinLiveView(this.session, {
+					enabled: this.cfg.dunlinLiveViewEnabled === true,
+					method,
+					path,
+					body,
+					signal,
+					timeoutMs,
+				}),
+		});
+
+		// Ab hier existiert ein realer IMMI-Prozess.
+		// Fehler bei der URL-Erstellung dürfen ihn nicht
+		// ohne registrierten Controller zurücklassen.
+		try {
+			const publicUrl =
+				`http://${this.resolveStreamHost()}:${this.cfg.hlsPort}` +
+				`/live/${encodeURIComponent(String(devId))}/index.m3u8` +
+				`?token=${encodeURIComponent(token)}`;
+
+			if (
+				abortController.signal.aborted ||
+				!this.isLiveStartCurrent(devId, generation)
+			) {
+				const error = new Error('Dunlin LiveView start cancelled');
+				error.code = 'DUNLIN_START_CANCELLED';
+				throw error;
+			}
+
+			// Kein await zwischen Rückgabe und Registrierung
+			// des Controllers im aufrufenden startRealLive().
+			return {
+				...result,
+				publicUrl,
+			};
+		} catch (error) {
+			try {
+				result.controller?.stop();
+			} catch {
+				// Ursprünglichen Fehler beibehalten.
+			}
+
+			throw error;
+		}
+		} finally {
+			clearTimeout(startupTimer);
+
+			if (
+				this.liveStartAbortControllers.get(devId) ===
+				startControl
+			) {
+				this.liveStartAbortControllers.delete(devId);
+			}
+		}
+	}
+
 	async startRealLive(devId) {
+		if (this.liveShuttingDown) {
+			return;
+		}
+
 		const cam = this.camerasById.get(devId);
 		if (!cam?.id || !cam?.network_id) {
 			this.log.warn(`startRealLive: camera ${devId} not found`);
 			return;
 		}
 
-		await this.stopRealLive(devId, 'restart');
+		// Pro Kamera nur einen LiveView-Start gleichzeitig zulassen.
+		if (this.liveStartInProgress.has(devId)) {
+			this.log.debug(
+				`LiveView start already in progress for ${devId}`,
+			);
+			return;
+		}
+
+		this.liveStartInProgress.add(devId);
+		const startGeneration = this.getLiveStartGeneration(devId);
+
+		const assertStartCurrent = () => {
+			if (!this.isLiveStartCurrent(devId, startGeneration)) {
+				const error = new Error('LiveView start cancelled');
+				error.code = 'LIVE_START_CANCELLED';
+				throw error;
+			}
+		};
+
+		try {
+			await this.stopRealLive(devId, 'restart');
+			assertStartCurrent();
 
 		await this.setRealLiveStates(devId, {
 			mode: 'starting',
@@ -2103,7 +2437,43 @@ class BlinkAdapter extends utils.Adapter {
 				// State noch nicht vorhanden – kein Problem, gilt als "nicht markiert".
 			}
 
-			if (modelIncapable || unsupportedCached) {
+			assertStartCurrent();
+
+			if (isDunlin && this.cfg?.dunlinLiveViewEnabled === true) {
+				try {
+					const dunlin = await this.startDunlinImmiBackend(
+						devId,
+						cam,
+						startGeneration,
+					);
+
+					// Sofort registrieren, damit die bestehende
+					// Stop-/Fehlerbereinigung den Controller findet.
+					this.liveProcesses.set(devId, dunlin.controller);
+					assertStartCurrent();
+
+					backend = dunlin.backend;
+					publicUrl = dunlin.publicUrl;
+					sessionId = `dunlin-${dunlin.commandId}`;
+				} catch (e) {
+					// Ein abgebrochener Start darf nicht über
+					// MJPEG als neue Sitzung reaktiviert werden.
+					if (!this.isLiveStartCurrent(devId, startGeneration)) {
+						throw e;
+					}
+
+					// Eventuell registrierte Prozesse bereinigen,
+					// bevor der MJPEG-Fallback beginnt.
+					await this.stopRealLive(devId, 'start_error');
+					assertStartCurrent();
+
+					this.log.warn(
+						`Experimental Dunlin LiveView failed for ${devId}; ` +
+						`using MJPEG fallback: ${e?.message || e}`,
+					);
+					usedFallback = true;
+				}
+			} else if (modelIncapable || unsupportedCached) {
 				this.log.debug(
 					`LiveView for ${devId} (${cam.name || devId}) is not supported (model '${cam.model || '?'}'), using MJPEG fallback.`,
 				);
@@ -2144,6 +2514,8 @@ class BlinkAdapter extends utils.Adapter {
 				usedFallback = true;
 			}
 
+			assertStartCurrent();
+
 			if (usedFallback) {
 				if (!this.mjpegServer) {
 					throw new Error('Neither real LiveView nor MJPEG server is available');
@@ -2154,6 +2526,8 @@ class BlinkAdapter extends utils.Adapter {
 				sessionId = `mjpeg-${Date.now()}`;
 				expiresAt = new Date(Date.now() + 30000).toISOString();
 			}
+
+			assertStartCurrent();
 
 			this.liveSessions.set(devId, {
 				sessionId,
@@ -2174,6 +2548,8 @@ class BlinkAdapter extends utils.Adapter {
 				backend,
 			});
 
+			assertStartCurrent();
+
 			const t = this.setTimeout(() => {
 				this.stopRealLive(devId, 'timeout').catch(e =>
 					this.log.warn(`stopRealLive timeout ${devId}: ${e?.message || e}`),
@@ -2181,16 +2557,88 @@ class BlinkAdapter extends utils.Adapter {
 			}, 30000);
 			this.liveStopTimers.set(devId, t);
 		} catch (e) {
-			await this.setRealLiveStates(devId, {
-				mode: 'error',
-				active: false,
-				last_error: e?.message || String(e),
-			});
-			this.log.warn(`startRealLive ${devId}: ${e?.message || e}`);
+			const cancelled =
+				!this.isLiveStartCurrent(devId, startGeneration);
+
+			// Startfehler: Eine bereits angelegte Sitzung und
+			// zugehörige Prozesse zuverlässig bereinigen.
+			// Der ursprüngliche Fehler bleibt erhalten.
+			try {
+				await this.stopRealLive(devId, 'start_error');
+			} catch (cleanupError) {
+				this.log.debug(
+					`LiveView cleanup failed for ${devId}: ${cleanupError?.message || cleanupError}`,
+				);
+			}
+
+			// Zusätzliche lokale Absicherung, falls die
+			// reguläre Bereinigung vorzeitig abgebrochen wurde.
+			const leftover = this.liveProcesses.get(devId);
+
+			if (leftover) {
+				try {
+					if (typeof leftover.stop === 'function') {
+						leftover.stop();
+					} else if (typeof leftover.kill === 'function') {
+						leftover.kill('SIGTERM');
+					}
+				} catch {
+					// Ursprünglichen Startfehler erhalten.
+				}
+
+				this.liveProcesses.delete(devId);
+			}
+
+			this.liveSessions.delete(devId);
+
+			const leftoverTimer = this.liveStopTimers.get(devId);
+
+			if (leftoverTimer) {
+				clearTimeout(leftoverTimer);
+				this.liveStopTimers.delete(devId);
+			}
+
+			if (!this.liveShuttingDown) {
+				try {
+					await this.setRealLiveStates(devId, {
+						mode: cancelled ? 'idle' : 'error',
+						active: false,
+						url: '',
+						expires_at: '',
+						session_id: '',
+						backend: '',
+						last_error: cancelled ? '' : (e?.message || String(e)),
+					});
+				} catch {
+					// Bereinigung nicht rückgängig machen.
+				}
+			}
+
+			if (!cancelled) {
+				this.log.warn(`startRealLive ${devId}: ${e?.message || e}`);
+			}
+		}
+		} finally {
+			this.liveStartInProgress.delete(devId);
 		}
 	}
 
 	async stopRealLive(devId, reason = 'manual') {
+		// Interne Neustart- und Fehlerbereinigung dürfen
+		// die aktuelle Startgeneration nicht ungültig machen.
+		if (reason !== 'restart' && reason !== 'start_error') {
+			this.invalidateLiveStart(devId);
+
+			const pending =
+				this.liveStartAbortControllers.get(devId);
+
+			if (pending) {
+				pending.controller.abort();
+				clearTimeout(pending.timer);
+				this.liveStartAbortControllers.delete(devId);
+			}
+		}
+
 		const timer = this.liveStopTimers.get(devId);
 		if (timer) {
 			clearTimeout(timer);
@@ -2200,7 +2648,14 @@ class BlinkAdapter extends utils.Adapter {
 		const proc = this.liveProcesses.get(devId);
 		if (proc) {
 			try {
-				proc.kill('SIGTERM');
+				if (typeof proc.stop === 'function') {
+					// Dunlin-IMMI-Prozesscontroller:
+					// eigene Bereinigung verwenden.
+					proc.stop();
+				} else if (typeof proc.kill === 'function') {
+					// Bestehende FFmpeg-Prozesse unverändert.
+					proc.kill('SIGTERM');
+				}
 			} catch {
 				// ignore
 			}
@@ -2224,7 +2679,16 @@ class BlinkAdapter extends utils.Adapter {
 		await this.setRealLiveStates(devId, { mode: 'stopping' });
 
 		try {
-			if (liveSession.backend !== 'mjpeg_fallback' && typeof blinkApi.stopLiveView === 'function') {
+			// Dunlin-IMMI verwendet nur die lokale Prozessbeendigung.
+			// Keine unbestätigten Blink-Stop-Endpunkte aufrufen.
+			const requiresBlinkStop =
+				liveSession.backend !== 'mjpeg_fallback' &&
+				liveSession.backend !== 'dunlin_immi';
+
+			if (
+				requiresBlinkStop &&
+				typeof blinkApi.stopLiveView === 'function'
+			) {
 				await blinkApi.stopLiveView(this.session, liveSession);
 			}
 		} catch (e) {
@@ -4013,6 +4477,14 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	onUnload(cb) {
+		this.liveShuttingDown = true;
+
+		for (const pending of this.liveStartAbortControllers.values()) {
+			pending.controller.abort();
+			clearTimeout(pending.timer);
+		}
+		this.liveStartAbortControllers.clear();
+
 		try {
 			if (this.pollTimer) {
 				this.clearInterval(this.pollTimer);
@@ -4032,13 +4504,20 @@ class BlinkAdapter extends utils.Adapter {
 
 			for (const proc of this.liveProcesses.values()) {
 				try {
-					proc.kill('SIGTERM');
+					if (typeof proc.stop === 'function') {
+						// Dunlin-Controller mit eigener Bereinigung.
+						proc.stop();
+					} else if (typeof proc.kill === 'function') {
+						// Bestehende FFmpeg-Prozesse.
+						proc.kill('SIGTERM');
+					}
 				} catch {
 					// ignore
 				}
 			}
 			this.liveProcesses.clear();
 			this.liveSessions.clear();
+			this.liveStartInProgress.clear();
 
 			const finish = () => {
 				this.stopHlsServer()

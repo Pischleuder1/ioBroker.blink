@@ -70,6 +70,27 @@ function fixture(deviceType) {
         camerasById: new Map([['101', cam]]),
         liveSessions: new Map(),
         liveStopTimers: new Map(),
+        liveProcesses: new Map(),
+        liveStartInProgress: new Set(),
+        liveStartGenerations: new Map(),
+        liveStartAbortControllers: new Map(),
+        liveShuttingDown: false,
+
+        cfg: {
+            dunlinLiveViewEnabled: false,
+        },
+
+        getLiveStartGeneration(devId) {
+            return this.liveStartGenerations.get(devId) || 0;
+        },
+
+        isLiveStartCurrent(devId, generation) {
+            return (
+                !this.liveShuttingDown &&
+                this.getLiveStartGeneration(devId) === generation
+            );
+        },
+
         session: { accessToken: 'TEST' },
 
         mjpegServer: {

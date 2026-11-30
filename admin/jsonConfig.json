@@ -512,6 +512,18 @@
           "lg": 12,
           "xl": 12
         },
+        "dunlinLiveViewEnabled": {
+	"type": "checkbox",
+	"label": "Enable experimental Dunlin IMMI LiveView",
+	"help": "Experimental feature for Blink Mini Pan-Tilt 2K+ (Dunlin). Disabled by default. Uses an unverified LiveView API; only enable for controlled testing.",
+	"default": false,
+	"newLine": true,
+	"xs": 12,
+	"sm": 12,
+	"md": 12,
+	"lg": 12,
+	"xl": 12
+        },
         "streamEnabled": {
           "type": "checkbox",
           "label": "Enable MJPEG streaming",
