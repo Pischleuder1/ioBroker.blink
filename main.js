@@ -2033,6 +2033,7 @@ class BlinkAdapter extends utils.Adapter {
 				apiType: apiType || 'camera',
 				wired,
 				batteryLevel: this.toNum(cam.battery_state) ?? null,
+				online: typeof cam.online === 'boolean' ? cam.online : null,
 			};
 			const fetchSnapshot = async () => {
 				return await blinkApi.snapshotBuffer(

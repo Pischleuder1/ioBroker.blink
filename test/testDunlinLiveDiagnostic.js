@@ -64,7 +64,7 @@ test('successful response is sanitized', async () => {
     );
 });
 
-test('request uses correct v6 endpoint', async () => {
+test('request uses correct Owl v2 endpoint', async () => {
     let captured;
 
     await diagnoseDunlinLiveView({
@@ -79,7 +79,7 @@ test('request uses correct v6 endpoint', async () => {
 
     assert.equal(
         captured.path,
-        '/api/v6/accounts/111/networks/222/cameras/333/liveview'
+        '/api/v2/accounts/111/networks/222/owls/333/liveview'
     );
 
     assert.deepEqual(captured.body, {

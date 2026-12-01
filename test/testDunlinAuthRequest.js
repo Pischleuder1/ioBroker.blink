@@ -104,9 +104,9 @@ describe('Dunlin authenticated request integration', function () {
                 enabled: true,
                 method: 'POST',
                 path:
-                    '/api/v6/accounts/123' +
+                    '/api/v2/accounts/123' +
                     '/networks/456' +
-                    '/cameras/789/liveview',
+                    '/owls/789/liveview',
                 body: {
                     intent: 'liveview',
                     motion_event_start_time: null,
@@ -127,7 +127,7 @@ describe('Dunlin authenticated request integration', function () {
 
         assert.equal(
             call.options.path,
-            '/api/v6/accounts/123/networks/456/cameras/789/liveview'
+            '/api/v2/accounts/123/networks/456/owls/789/liveview'
         );
 
         assert.deepEqual(

@@ -51,7 +51,7 @@ describe('Dunlin LiveView API start', () => {
         assert.equal(calls[0].method, 'POST');
         assert.equal(
             calls[0].path,
-            '/api/v6/accounts/100/networks/200/cameras/300/liveview'
+            '/api/v2/accounts/100/networks/200/owls/300/liveview'
         );
 
         assert.equal(calls[1].method, 'GET');
