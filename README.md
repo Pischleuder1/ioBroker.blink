@@ -299,6 +299,10 @@ recordings. Open the **Archive** view of a camera to access its recordings.
 
 The native archive calendar supports paginated browsing of the available archive.
 
+![Archive calendar dialog (cropped; camera name redacted).](docs/screenshots/10-archive-calendar.png)
+
+*Archive calendar dialog (cropped; camera name redacted).*
+
 Archived MP4 files use shorter names for newly stored recordings.
 An example is:
 
@@ -318,10 +322,6 @@ remain for diagnosis. Such files must not be deleted blindly.
 
 The archive directory can be located on mounted network storage,
 provided the ioBroker process has the necessary permissions.
-
-![Archive calendar dialog (cropped; camera name redacted).](docs/screenshots/10-archive-calendar.png)
-
-*Archive calendar dialog (cropped; camera name redacted).*
 
 ### Legacy grid updates (up to v0.0.45)
 
