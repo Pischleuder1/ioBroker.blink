@@ -33,6 +33,10 @@ Install the adapter using the standard ioBroker Admin interface.
 5. Check the adapter log and connection status.
 6. Optionally configure the camera dashboard under **Web access**.
 
+![Blink instance in ioBroker Admin with the dashboard link.](docs/screenshots/01-admin-instance.png)
+
+*Blink instance in ioBroker Admin with the dashboard link.*
+
 ## System requirements
 
 - Node.js 22 or newer.
@@ -315,6 +319,10 @@ remain for diagnosis. Such files must not be deleted blindly.
 The archive directory can be located on mounted network storage,
 provided the ioBroker process has the necessary permissions.
 
+![Archive calendar dialog (cropped; camera name redacted).](docs/screenshots/10-archive-calendar.png)
+
+*Archive calendar dialog (cropped; camera name redacted).*
+
 ### Legacy grid updates (up to v0.0.45)
 
 Automatic installation and updates of the previous JavaScript-based
@@ -459,6 +467,10 @@ Diagnostics include:
 
 Select **Check again** to refresh the diagnostics.
 
+![System diagnostics example from a pre-release build. Dependency versions may differ from the final release.](docs/screenshots/07-system-diagnostics.png)
+
+*System diagnostics example from a pre-release build. Dependency versions may differ from the final release.*
+
 ## Integrated Blink camera dashboard
 
 Version 0.1.0 provides a native web interface through ioBroker web.
@@ -495,6 +507,10 @@ The default mode requires:
 - Authentication enabled.
 - An authenticated administrator session.
 
+![Protected mode (German interface). The warning below refers to the alternative Trusted LAN mode.](docs/screenshots/05-protected-mode.png)
+
+*Protected mode (German interface). The warning below refers to the alternative Trusted LAN mode.*
+
 ### Trusted LAN mode
 
 Trusted LAN allows access from a configured private IPv4 network
@@ -514,6 +530,10 @@ The configured address and port must match that instance.
 can access recordings, live streams and controls without a login.
 
 Never expose Trusted LAN access to the public Internet.
+
+![Trusted LAN configuration (actual network settings redacted; see the example above).](docs/screenshots/06-trusted-lan-mode.png)
+
+*Trusted LAN configuration (actual network settings redacted; see the example above).*
 
 ## LiveView and camera compatibility
 
