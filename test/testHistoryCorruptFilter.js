@@ -80,14 +80,14 @@ describe('Blink corrupt cloud history filtering', () => {
 			}
 
 			if (name === './lib/blink-api') {
-				return api;
+				return { createBlinkApi: () => (api) };
 			}
 
 			if (name === './lib/mjpeg-server') {
 				return { MjpegServer: class {} };
 			}
 
-			return require(name);
+			return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
 		};
 
 		const mod = { exports: /** @type {any} */ ({}) };
@@ -99,6 +99,8 @@ describe('Blink corrupt cloud history filtering', () => {
 					module: mod,
 					require: mockRequire,
 					Buffer,
+					setTimeout,
+					clearTimeout,
 				},
 				{
 					filename: 'main.js',
@@ -109,7 +111,30 @@ describe('Blink corrupt cloud history filtering', () => {
 			const adapter = mod.exports();
 
 			adapter.session = {};
-			adapter.cfg = { snapshotDir: dir };
+			adapter.cfg = {
+				snapshotDir: dir,
+				email: 'history-test@example.invalid',
+			};
+			adapter.getObjectViewAsync = async (design, search, params) => {
+				assert.strictEqual(design, 'system');
+				assert.strictEqual(search, 'instance');
+				assert.strictEqual(params.startkey, 'system.adapter.blink.');
+				assert.strictEqual(params.endkey, 'system.adapter.blink.\u9999');
+				const id = 'system.adapter.' + adapter.namespace;
+				return {
+					rows: [
+						{
+							id,
+							value: {
+								_id: id,
+								type: 'instance',
+								common: { enabled: true },
+								native: { email: 'history-test@example.invalid' },
+							},
+						},
+					],
+				};
+			};
 			adapter.findSyncIdForNetwork = () => null;
 
 			adapter.log = {

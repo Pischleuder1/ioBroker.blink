@@ -12,11 +12,27 @@ describe('Blink cloud clip diagnostics', () => {
 	it('reports clip ages and camera matches without leaking video URLs', async () => {
 		const source = fs.readFileSync(path.join(__dirname, '../lib/blink-api.js'), 'utf8');
 
-		const start = source.indexOf('async function getCloudClips(');
-		const end = source.indexOf('\n/**\n * Downloads a cloud clip', start);
+		const ts = require('typescript');
 
-		assert.ok(start >= 0);
-		assert.ok(end > start);
+		new vm.Script(source);
+
+		const tree = ts.createSourceFile('blink-api.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+		const matches = [];
+
+		const visit = node => {
+			if (ts.isFunctionDeclaration(node) && node.name?.text === 'getCloudClips') {
+				matches.push(node);
+			}
+
+			ts.forEachChild(node, visit);
+		};
+
+		visit(tree);
+
+		assert.equal(matches.length, 1);
+		assert.ok(matches[0].body);
+
+		const functionSource = matches[0].getText(tree);
 
 		const logs = [];
 		const requests = [];
@@ -67,7 +83,7 @@ describe('Blink cloud clip diagnostics', () => {
 			dbg: message => logs.push(String(message)),
 		};
 
-		const getCloudClips = vm.runInNewContext(`(${source.slice(start, end).trim()})`, context);
+		const getCloudClips = vm.runInNewContext(`(${functionSource})`, context);
 
 		const result = await getCloudClips(
 			{ accessToken: 'SECRET_TOKEN', apiHost: 'example.invalid' },

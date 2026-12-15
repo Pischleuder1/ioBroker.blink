@@ -2,15 +2,18 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
-const { describe, it } = require('mocha');
+const { describe, it, afterEach } = require('mocha');
 
 const mainSource = fs.readFileSync(
     path.join(__dirname, '../main.js'),
     'utf8',
 );
+
+const snapshotDirectories = new Set();
 
 function createAdapter(api) {
     class MockAdapter extends EventEmitter {
@@ -25,12 +28,12 @@ function createAdapter(api) {
             return { Adapter: MockAdapter };
         }
         if (name === './lib/blink-api') {
-            return api;
+            return { createBlinkApi: () => api };
         }
         if (name === './lib/mjpeg-server') {
             return { MjpegServer: class {} };
         }
-        return require(name);
+        return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
     };
 
     const mod = { exports: {} };
@@ -41,6 +44,8 @@ function createAdapter(api) {
             module: mod,
             require: mockRequire,
             Buffer,
+            setTimeout,
+            clearTimeout,
         },
         {
             filename: 'main.js',
@@ -48,16 +53,56 @@ function createAdapter(api) {
         },
     );
 
-    const adapter = mod.exports();
+    const factory = mod.exports;
+    if (typeof factory !== 'function') {
+        throw new TypeError('Expected adapter factory');
+    }
+    const adapter = factory();
+
+    const snapshotDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'blink-manifest-cache-'),
+    );
+    snapshotDirectories.add(snapshotDir);
 
     adapter.session = {};
     adapter.cfg = {
-        snapshotDir: '/tmp',
+        snapshotDir,
+        email: 'manifest-test@example.invalid',
     };
+
+    adapter.getObjectViewAsync = async (design, search, params) => {
+        assert.strictEqual(design, 'system');
+        assert.strictEqual(search, 'instance');
+        assert.strictEqual(params.startkey, 'system.adapter.blink.');
+        assert.strictEqual(params.endkey, 'system.adapter.blink.\u9999');
+
+        const id = 'system.adapter.' + adapter.namespace;
+
+        return {
+            rows: [
+                {
+                    id,
+                    value: {
+                        _id: id,
+                        type: 'instance',
+                        common: { enabled: true },
+                        native: {
+                            email: 'manifest-test@example.invalid',
+                        },
+                    },
+                },
+            ],
+        };
+    };
+
+    adapter.getStateAsync = async () => ({ val: '' });
+    adapter.setStateAsync = async () => {};
+
     adapter.log = {
         debug() {},
         info() {},
         warn() {},
+        error() {},
     };
 
     adapter.findSyncIdForNetwork = () => 'sync-7';
@@ -66,6 +111,13 @@ function createAdapter(api) {
 }
 
 describe('Local Storage manifest cache regression', () => {
+    afterEach(() => {
+        for (const dir of snapshotDirectories) {
+            fs.rmSync(dir, { recursive: true, force: true });
+            snapshotDirectories.delete(dir);
+        }
+    });
+
     const cameras = [
         { id: '101', name: 'Front', network_id: 'net-1' },
         { id: '102', name: 'Garden', network_id: 'net-1' },
@@ -115,7 +167,7 @@ describe('Local Storage manifest cache regression', () => {
                 return { val: 'clip-1' };
             }
             if (id.endsWith('.video.file')) {
-                return { val: '/tmp/existing-clip.mp4' };
+                return { val: path.join(adapter.cfg.snapshotDir, 'existing-clip.mp4') };
             }
             return null;
         };

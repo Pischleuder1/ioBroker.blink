@@ -1,677 +1,956 @@
 {
-  "i18n": true,
-  "type": "tabs",
-  "tabsStyle": {
-    "width": "calc(100% - 100px)"
-  },
-  "items": {
-    "tab_connection": {
-      "type": "panel",
-      "label": "Connection",
-      "items": {
-        "email": {
-          "type": "text",
-          "label": "Blink username / email",
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "password": {
-          "type": "password",
-          "label": "Password",
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "pin": {
-          "type": "password",
-          "label": "PIN / 2FA code (optional)",
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "settings_header": {
-          "type": "header",
-          "text": "Settings",
-          "size": 4,
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "pollIntervalSec": {
-          "type": "number",
-          "label": "Status polling interval (sec.)",
-          "min": 15,
-          "max": 3600,
-          "default": 60,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "snapshotDir": {
-          "type": "text",
-          "label": "Snapshot directory",
-          "default": "/opt/iobroker/iobroker-data/blinkpy",
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "debugLogEnabled": {
-          "type": "checkbox",
-          "label": "Enable Blink debug log",
-          "help": "Writes /tmp/blink_debug.log",
-          "default": false,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "liveSnapshotEnabled": {
-          "type": "checkbox",
-          "label": "Enable live image via snapshots",
-          "default": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "liveSnapshotIntervalSec": {
-          "type": "number",
-          "label": "Live image interval (sec.)",
-          "min": 5,
-          "max": 3600,
-          "default": 30,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "storeBase64": {
-          "type": "checkbox",
-          "label": "Also store image as Base64 data URL in state",
-          "default": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "cleanupOldSnapshots": {
-          "type": "checkbox",
-          "label": "Automatically delete old snapshot files",
-          "default": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "maxSnapshotAgeHours": {
-          "type": "number",
-          "label": "Maximum snapshot file age (hours)",
-          "min": 1,
-          "max": 168,
-          "default": 24,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "archiveEnabled": {
-          "type": "checkbox",
-          "label": "Enable video archive",
-          "help": "Copy downloaded MP4 files to the archive directory.",
-          "default": false,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "archiveDir": {
-          "type": "text",
-          "label": "Archive directory",
-          "help": "Directory for archived MP4 files. Use a writable local path or mounted NAS path.",
-          "default": "/opt/iobroker/iobroker-data/blink-archive",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 8,
-          "xl": 8
-        },
-        "archiveCreateCameraFolders": {
-          "type": "checkbox",
-          "label": "Create camera subfolders",
-          "help": "Create one archive subfolder per camera.",
-          "default": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "archiveMaxClipsPerCamera": {
-          "type": "number",
-          "label": "Maximum archive clips per camera in grid",
-          "help": "Limits how many archived clips are shown per camera in the grid.",
-          "default": 50,
-          "min": 1,
-          "max": 500,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        }
-      }
+    "i18n": true,
+    "type": "tabs",
+    "tabsStyle": {
+        "width": "calc(100% - 100px)"
     },
-    "tab_notifications": {
-      "type": "panel",
-      "label": "Notifications",
-      "items": {
-        "battery_header": {
-          "type": "header",
-          "text": "Battery warning",
-          "size": 4,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "batteryWarningEnabled": {
-          "type": "checkbox",
-          "label": "Enable battery warning",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "batteryVoltThreshold": {
-          "type": "number",
-          "label": "Battery voltage threshold (V)",
-          "min": 0,
-          "max": 10,
-          "step": 0.1,
-          "default": 2.5,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "batteryWarnCooldownHours": {
-          "type": "number",
-          "label": "Battery warning cooldown per camera (hours)",
-          "min": 1,
-          "max": 720,
-          "default": 24,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_channels_header": {
-          "type": "staticText",
-          "text": "Battery warning channels",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "battery_telegram_enabled": {
-          "type": "checkbox",
-          "label": "Enable Telegram for battery warnings",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_telegram_instance": {
-          "type": "text",
-          "label": "Telegram instance",
-          "default": "telegram.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_telegram_users": {
-          "type": "text",
-          "label": "Telegram recipients",
-          "help": "Comma-separated Telegram users. Leave empty to use all configured recipients.",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_pushover_enabled": {
-          "type": "checkbox",
-          "label": "Enable Pushover for battery warnings",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_pushover_instance": {
-          "type": "text",
-          "label": "Pushover instance",
-          "default": "pushover.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_email_enabled": {
-          "type": "checkbox",
-          "label": "Enable email for battery warnings",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_email_instance": {
-          "type": "text",
-          "label": "Email instance",
-          "default": "email.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 4,
-          "xl": 4
-        },
-        "battery_email_to": {
-          "type": "text",
-          "label": "Email recipient for battery warnings",
-          "help": "Leave empty to use the default recipient configured in the email adapter.",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 4,
-          "xl": 4
-        },
-        "motion_header": {
-          "type": "header",
-          "text": "Motion notification",
-          "size": 4,
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "motionNotifyEnabled": {
-          "type": "checkbox",
-          "label": "Enable motion notification",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motionNotifyCooldownMinutes": {
-          "type": "number",
-          "label": "Motion notification cooldown per camera (minutes)",
-          "min": 1,
-          "max": 1440,
-          "default": 15,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_channels_header": {
-          "type": "staticText",
-          "text": "Motion notification channels",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "motion_telegram_section": {
-          "type": "staticText",
-          "text": "Telegram",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "motion_telegram_enabled": {
-          "type": "checkbox",
-          "label": "Enable Telegram for motion notifications",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6,
-          "newLine": true
-        },
-        "motion_telegram_instance": {
-          "type": "text",
-          "label": "Telegram instance",
-          "default": "telegram.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_telegram_users": {
-          "type": "text",
-          "label": "Telegram recipients",
-          "help": "Comma-separated Telegram users. Leave empty to use all configured recipients.",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 8,
-          "xl": 8,
-          "newLine": true
-        },
-        "motion_telegram_photo_enabled": {
-          "type": "checkbox",
-          "label": "Send photo with Telegram motion notifications",
-          "default": false,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12,
-          "newLine": true
-        },
-        "motion_pushover_section": {
-          "type": "staticText",
-          "text": "Pushover",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "motion_pushover_enabled": {
-          "type": "checkbox",
-          "label": "Enable Pushover for motion notifications",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_pushover_instance": {
-          "type": "text",
-          "label": "Pushover instance",
-          "default": "pushover.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_email_section": {
-          "type": "staticText",
-          "text": "Email",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "motion_email_enabled": {
-          "type": "checkbox",
-          "label": "Enable email for motion notifications",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_email_instance": {
-          "type": "text",
-          "label": "Email instance",
-          "default": "email.0",
-          "xs": 12,
-          "sm": 12,
-          "md": 6,
-          "lg": 6,
-          "xl": 6
-        },
-        "motion_email_to": {
-          "type": "text",
-          "label": "Email recipient for motion notifications",
-          "help": "Leave empty to use the default recipient configured in the email adapter.",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 8,
-          "xl": 8,
-          "newLine": true
-        }
-      }
-    },
-    "tab_streaming": {
-      "type": "panel",
-      "label": "Streaming",
-      "items": {
-        "stream_intro_header": {
-          "type": "header",
-          "text": "MJPEG live stream",
-          "size": 4,
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "stream_intro": {
-          "type": "staticText",
-          "text": "The adapter provides a local HTTP server that exposes live images as an MJPEG stream per camera. Wired cameras such as Mini, Floodlight and Doorbell are polled continuously. Battery-powered cameras are only polled while a stream client is connected or when live_request was triggered.",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "streamEnabled": {
-          "type": "checkbox",
-          "label": "Enable MJPEG streaming",
-          "default": false,
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "streamPort": {
-          "type": "number",
-          "label": "HTTP port",
-          "min": 1024,
-          "max": 65535,
-          "default": 8089,
-          "hidden": "!data.streamEnabled",
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "streamToken": {
-          "type": "text",
-          "label": "Stream token",
-          "help": "Protects the stream URLs. If this field is empty, a token is generated automatically when the adapter starts and is stored here.",
-          "default": "",
-          "copyToClipboard": true,
-          "hidden": "!data.streamEnabled",
-          "sm": 12,
-          "xs": 12,
-          "lg": 8,
-          "xl": 8,
-          "md": 12
-        },
-        "streamPublicHost": {
-          "type": "text",
-          "label": "Public host (optional)",
-          "help": "IP address or hostname for the stream URL, for example iobroker.local or 192.168.1.50. Leave empty for automatic detection.",
-          "default": "",
-          "hidden": "!data.streamEnabled",
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "stream_perf_header": {
-          "type": "header",
-          "text": "Polling behavior",
-          "size": 4,
-          "newLine": true,
-          "hidden": "!data.streamEnabled",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
-        },
-        "streamWiredIntervalSec": {
-          "type": "number",
-          "label": "Wired camera minimum interval (sec.)",
-          "help": "Minimum pause between two snapshots of the same wired camera. In practice, cloud latency can make the interval longer.",
-          "min": 5,
-          "max": 600,
-          "default": 8,
-          "hidden": "!data.streamEnabled",
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "streamBatteryIntervalSec": {
-          "type": "number",
-          "label": "Battery camera minimum interval (sec.)",
-          "min": 8,
-          "max": 600,
-          "default": 10,
-          "hidden": "!data.streamEnabled",
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "streamBatteryIdleTimeoutSec": {
-          "type": "number",
-          "label": "Battery camera run-on after disconnect (sec.)",
-          "help": "Polling continues for this duration after the last stream disconnect or live_request before it is stopped.",
-          "min": 15,
-          "max": 600,
-          "default": 60,
-          "hidden": "!data.streamEnabled",
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
-        },
-        "streamBatteryMinLevel": {
-          "type": "select",
-          "label": "Minimum battery level for battery polling",
-          "help": "Battery-powered cameras below this level are not polled to protect the battery.",
-          "default": 2,
-          "options": [
-            {
-              "value": 0,
-              "label": "0 - always poll (no protection)"
-            },
-            {
-              "value": 1,
-              "label": "1 - also poll with low battery"
-            },
-            {
-              "value": 2,
-              "label": "2 - only poll when battery level is OK (recommended)"
-            },
-            {
-              "value": 3,
-              "label": "3 - only poll when battery is full"
+    "items": {
+        "tab_connection": {
+            "type": "panel",
+            "label": "Connection",
+            "items": {
+                "email": {
+                    "type": "text",
+                    "label": "Blink username / email",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "password": {
+                    "type": "password",
+                    "label": "Password",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "pin": {
+                    "type": "password",
+                    "label": "PIN / 2FA code (optional)",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "settings_header": {
+                    "type": "header",
+                    "text": "Settings",
+                    "size": 4,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "pollIntervalSec": {
+                    "type": "number",
+                    "label": "Status polling interval (sec.)",
+                    "min": 15,
+                    "max": 3600,
+                    "default": 60,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "snapshotDir": {
+                    "type": "text",
+                    "label": "Snapshot directory",
+                    "default": "",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "debugLogEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable Blink debug log",
+                    "help": "Writes /tmp/blink_debug.log",
+                    "default": false,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "liveSnapshotEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable live image via snapshots",
+                    "default": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "liveSnapshotIntervalSec": {
+                    "type": "number",
+                    "label": "Live image interval (sec.)",
+                    "min": 5,
+                    "max": 3600,
+                    "default": 30,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "storeBase64": {
+                    "type": "checkbox",
+                    "label": "Also store image as Base64 data URL in state",
+                    "default": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "cleanupOldSnapshots": {
+                    "type": "checkbox",
+                    "label": "Automatically delete old snapshot files",
+                    "default": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "maxSnapshotAgeHours": {
+                    "type": "number",
+                    "label": "Maximum snapshot file age (hours)",
+                    "min": 1,
+                    "max": 168,
+                    "default": 24,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "archiveEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable video archive",
+                    "help": "Copy downloaded MP4 files to the archive directory.",
+                    "default": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "archiveDir": {
+                    "type": "text",
+                    "label": "Archive directory",
+                    "help": "Directory for archived MP4 files. Use a writable local path or mounted NAS path.",
+                    "default": "",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "archiveCreateCameraFolders": {
+                    "type": "checkbox",
+                    "label": "Create camera subfolders",
+                    "help": "Create one archive subfolder per camera.",
+                    "default": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "archiveMaxClipsPerCamera": {
+                    "type": "number",
+                    "label": "Maximum archive clips per camera in grid",
+                    "help": "Limits how many archived clips are shown per camera in the grid.",
+                    "default": 50,
+                    "min": 1,
+                    "max": 500,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
             }
-          ],
-          "hidden": "!data.streamEnabled",
-          "newLine": true,
-          "sm": 12,
-          "xs": 12,
-          "lg": 4,
-          "xl": 4,
-          "md": 6
         },
-        "stream_hint_header": {
-          "type": "header",
-          "text": "Usage",
-          "size": 4,
-          "newLine": true,
-          "hidden": "!data.streamEnabled",
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
+        "tab_notifications": {
+            "type": "panel",
+            "label": "Notifications",
+            "items": {
+                "battery_header": {
+                    "type": "header",
+                    "text": "Battery warning",
+                    "size": 4,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "batteryWarningEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable battery warning",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "batteryVoltThreshold": {
+                    "type": "number",
+                    "label": "Battery voltage threshold (V)",
+                    "min": 0,
+                    "max": 10,
+                    "step": 0.1,
+                    "default": 2.5,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "batteryWarnCooldownHours": {
+                    "type": "number",
+                    "label": "Battery warning cooldown per camera (hours)",
+                    "min": 1,
+                    "max": 720,
+                    "default": 24,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_channels_header": {
+                    "type": "staticText",
+                    "text": "Battery warning channels",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "battery_telegram_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable Telegram for battery warnings",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_telegram_instance": {
+                    "type": "text",
+                    "label": "Telegram instance",
+                    "default": "telegram.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_telegram_users": {
+                    "type": "text",
+                    "label": "Telegram recipients",
+                    "help": "Comma-separated Telegram users. Leave empty to use all configured recipients.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_pushover_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable Pushover for battery warnings",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_pushover_instance": {
+                    "type": "text",
+                    "label": "Pushover instance",
+                    "default": "pushover.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_email_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable email for battery warnings",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_email_instance": {
+                    "type": "text",
+                    "label": "Email instance",
+                    "default": "email.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "battery_email_to": {
+                    "type": "text",
+                    "label": "Email recipient for battery warnings",
+                    "help": "Leave empty to use the default recipient configured in the email adapter.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "motion_header": {
+                    "type": "header",
+                    "text": "Motion notification",
+                    "size": 4,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "motionNotifyEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable motion notification",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motionNotifyCooldownMinutes": {
+                    "type": "number",
+                    "label": "Motion notification cooldown per camera (minutes)",
+                    "min": 1,
+                    "max": 1440,
+                    "default": 15,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_channels_header": {
+                    "type": "staticText",
+                    "text": "Motion notification channels",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "motion_telegram_section": {
+                    "type": "staticText",
+                    "text": "Telegram",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "motion_telegram_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable Telegram for motion notifications",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "newLine": true
+                },
+                "motion_telegram_instance": {
+                    "type": "text",
+                    "label": "Telegram instance",
+                    "default": "telegram.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_telegram_users": {
+                    "type": "text",
+                    "label": "Telegram recipients",
+                    "help": "Comma-separated Telegram users. Leave empty to use all configured recipients.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8,
+                    "newLine": true
+                },
+                "motion_telegram_photo_enabled": {
+                    "type": "checkbox",
+                    "label": "Send photo with Telegram motion notifications",
+                    "default": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "newLine": true
+                },
+                "motion_pushover_section": {
+                    "type": "staticText",
+                    "text": "Pushover",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "motion_pushover_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable Pushover for motion notifications",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_pushover_instance": {
+                    "type": "text",
+                    "label": "Pushover instance",
+                    "default": "pushover.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_email_section": {
+                    "type": "staticText",
+                    "text": "Email",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "motion_email_enabled": {
+                    "type": "checkbox",
+                    "label": "Enable email for motion notifications",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_email_instance": {
+                    "type": "text",
+                    "label": "Email instance",
+                    "default": "email.0",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "motion_email_to": {
+                    "type": "text",
+                    "label": "Email recipient for motion notifications",
+                    "help": "Leave empty to use the default recipient configured in the email adapter.",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8,
+                    "newLine": true
+                }
+            }
         },
-        "stream_hint_text": {
-          "type": "staticText",
-          "text": "After saving, the final URL is available in each camera's live.stream_url state.",
-          "hidden": "!data.streamEnabled",
-          "newLine": true,
-          "xs": 12,
-          "sm": 12,
-          "md": 12,
-          "lg": 12,
-          "xl": 12
+        "tab_streaming": {
+            "type": "panel",
+            "label": "Streaming",
+            "items": {
+                "stream_intro_header": {
+                    "type": "header",
+                    "text": "MJPEG live stream",
+                    "size": 4,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "stream_intro": {
+                    "type": "staticText",
+                    "text": "The adapter provides a local HTTP server that exposes live images as an MJPEG stream per camera. Wired cameras such as Mini, Floodlight and Doorbell are polled continuously. Battery-powered cameras are only polled while a stream client is connected or when live_request was triggered.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "streamEnabled": {
+                    "type": "checkbox",
+                    "label": "Enable MJPEG streaming",
+                    "default": false,
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "streamPort": {
+                    "type": "number",
+                    "label": "blinkStreamPortAutomatic2260",
+                    "min": 0,
+                    "max": 65535,
+                    "default": 0,
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "hlsPort": {
+                    "type": "number",
+                    "label": "blinkHlsPortAutomatic2260",
+                    "default": 0,
+                    "min": 0,
+                    "max": 65535,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "streamToken": {
+                    "type": "text",
+                    "label": "Stream token",
+                    "help": "Protects the stream URLs. If this field is empty, a token is generated automatically when the adapter starts and is stored here.",
+                    "default": "",
+                    "copyToClipboard": true,
+                    "hidden": "!data.streamEnabled",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 8,
+                    "xl": 8,
+                    "md": 12
+                },
+                "streamPublicHost": {
+                    "type": "text",
+                    "label": "Public host (optional)",
+                    "help": "IP address or hostname for the stream URL, for example iobroker.local or 192.168.1.50. Leave empty for automatic detection.",
+                    "default": "",
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "hlsBindHost": {
+                    "type": "text",
+                    "label": {
+                        "de": "HLS-Bindungsadresse (optional)",
+                        "en": "HLS bind address (optional)"
+                    },
+                    "help": {
+                        "de": "Leer: bisheriges Verhalten. 127.0.0.1 oder ::1: nur lokal erreichbar. Fuer VIS von anderen Geraeten ist ein authentifizierter Proxy erforderlich.",
+                        "en": "Empty: previous behavior. 127.0.0.1 or ::1: local access only. An authenticated proxy is required for VIS on other devices."
+                    },
+                    "default": "",
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "stream_perf_header": {
+                    "type": "header",
+                    "text": "Polling behavior",
+                    "size": 4,
+                    "newLine": true,
+                    "hidden": "!data.streamEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "streamWiredIntervalSec": {
+                    "type": "number",
+                    "label": "Wired camera minimum interval (sec.)",
+                    "help": "Minimum pause between two snapshots of the same wired camera. In practice, cloud latency can make the interval longer.",
+                    "min": 5,
+                    "max": 600,
+                    "default": 8,
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "streamBatteryIntervalSec": {
+                    "type": "number",
+                    "label": "Battery camera minimum interval (sec.)",
+                    "min": 8,
+                    "max": 600,
+                    "default": 10,
+                    "hidden": "!data.streamEnabled",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "streamBatteryIdleTimeoutSec": {
+                    "type": "number",
+                    "label": "Battery camera run-on after disconnect (sec.)",
+                    "help": "Polling continues for this duration after the last stream disconnect or live_request before it is stopped.",
+                    "min": 15,
+                    "max": 600,
+                    "default": 60,
+                    "hidden": "!data.streamEnabled",
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "streamBatteryMinLevel": {
+                    "type": "select",
+                    "label": "Minimum battery level for battery polling",
+                    "help": "Battery-powered cameras below this level are not polled to protect the battery.",
+                    "default": 2,
+                    "options": [
+                        {
+                            "value": 0,
+                            "label": "0 - always poll (no protection)"
+                        },
+                        {
+                            "value": 1,
+                            "label": "1 - also poll with low battery"
+                        },
+                        {
+                            "value": 2,
+                            "label": "2 - only poll when battery level is OK (recommended)"
+                        },
+                        {
+                            "value": 3,
+                            "label": "3 - only poll when battery is full"
+                        }
+                    ],
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "sm": 12,
+                    "xs": 12,
+                    "lg": 4,
+                    "xl": 4,
+                    "md": 6
+                },
+                "stream_hint_header": {
+                    "type": "header",
+                    "text": "Usage",
+                    "size": 4,
+                    "newLine": true,
+                    "hidden": "!data.streamEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "stream_hint_text": {
+                    "type": "staticText",
+                    "text": "After saving, the final URL is available in each camera's live.stream_url state.",
+                    "hidden": "!data.streamEnabled",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "tab_web_access": {
+            "type": "panel",
+            "label": {
+                "de": "Webzugriff",
+                "en": "Web access",
+                "es": "Acceso web",
+                "fr": "Accès web",
+                "it": "Accesso web",
+                "nl": "Webtoegang",
+                "pl": "Dostęp WWW",
+                "pt": "Acesso web",
+                "ru": "Веб-доступ",
+                "uk": "Веб-доступ",
+                "zh-cn": "网页访问"
+            },
+            "items": {
+                "web_access_intro_2319": {
+                    "type": "staticText",
+                    "text": {
+                        "de": "Wähle die Web-Instanz auf demselben ioBroker-Host. Der geschützte Modus benötigt HTTPS, aktivierte Authentifizierung und eine Administrator-Anmeldung.",
+                        "en": "Select the web instance on the same ioBroker host. Protected mode requires HTTPS, enabled authentication and an administrator login.",
+                        "es": "Selecciona la instancia web del mismo servidor ioBroker. El modo protegido requiere HTTPS, autenticación activada y acceso como administrador.",
+                        "fr": "Sélectionnez l'instance web sur le même hôte ioBroker. Le mode protégé exige HTTPS, une authentification activée et une connexion administrateur.",
+                        "it": "Selezionare l'istanza web sullo stesso host ioBroker. La modalità protetta richiede HTTPS, autenticazione attiva e accesso come amministratore.",
+                        "nl": "Selecteer de webinstantie op dezelfde ioBroker-host. De beveiligde modus vereist HTTPS, ingeschakelde authenticatie en een beheerderslogin.",
+                        "pl": "Wybierz instancję web na tym samym hoście ioBroker. Tryb chroniony wymaga HTTPS, włączonego uwierzytelniania i logowania administratora.",
+                        "pt": "Selecione a instância web no mesmo host ioBroker. O modo protegido requer HTTPS, autenticação ativada e acesso como administrador.",
+                        "ru": "Выберите экземпляр web на том же хосте ioBroker. Защищённый режим требует HTTPS, включённой аутентификации и входа администратора.",
+                        "uk": "Виберіть екземпляр web на тому самому хості ioBroker. Захищений режим потребує HTTPS, увімкненої автентифікації та входу адміністратора.",
+                        "zh-cn": "请选择同一 ioBroker 主机上的 web 实例。受保护模式要求 HTTPS、启用身份验证并以管理员身份登录。"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "webInstance": {
+                    "type": "instance",
+                    "adapter": "web",
+                    "allowDeactivate": true,
+                    "long": false,
+                    "short": false,
+                    "label": {
+                        "de": "Web-Instanz",
+                        "en": "Web instance",
+                        "es": "Instancia web",
+                        "fr": "Instance web",
+                        "it": "Istanza web",
+                        "nl": "Webinstantie",
+                        "pl": "Instancja web",
+                        "pt": "Instância web",
+                        "ru": "Экземпляр web",
+                        "uk": "Екземпляр web",
+                        "zh-cn": "Web 实例"
+                    },
+                    "default": "",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "liveWebSecurityMode": {
+                    "type": "select",
+                    "label": {
+                        "de": "Sicherheitsmodus",
+                        "en": "Security mode",
+                        "es": "Modo de seguridad",
+                        "fr": "Mode de sécurité",
+                        "it": "Modalità di sicurezza",
+                        "nl": "Beveiligingsmodus",
+                        "pl": "Tryb bezpieczeństwa",
+                        "pt": "Modo de segurança",
+                        "ru": "Режим безопасности",
+                        "uk": "Режим безпеки",
+                        "zh-cn": "安全模式"
+                    },
+                    "default": "protected",
+                    "options": [
+                        {
+                            "label": {
+                                "de": "Geschützt (HTTPS + Anmeldung)",
+                                "en": "Protected (HTTPS + login)",
+                                "es": "Protegido (HTTPS + inicio de sesión)",
+                                "fr": "Protégé (HTTPS + connexion)",
+                                "it": "Protetta (HTTPS + accesso)",
+                                "nl": "Beveiligd (HTTPS + aanmelden)",
+                                "pl": "Chroniony (HTTPS + logowanie)",
+                                "pt": "Protegido (HTTPS + login)",
+                                "ru": "Защищённый (HTTPS + вход)",
+                                "uk": "Захищений (HTTPS + вхід)",
+                                "zh-cn": "受保护模式（HTTPS + 登录）"
+                            },
+                            "value": "protected"
+                        },
+                        {
+                            "label": {
+                                "de": "Vertrauenswürdiges LAN (HTTP)",
+                                "en": "Trusted LAN (HTTP)",
+                                "es": "LAN de confianza (HTTP)",
+                                "fr": "LAN de confiance (HTTP)",
+                                "it": "LAN attendibile (HTTP)",
+                                "nl": "Vertrouwd LAN (HTTP)",
+                                "pl": "Zaufana sieć LAN (HTTP)",
+                                "pt": "LAN confiável (HTTP)",
+                                "ru": "Доверенная сеть LAN (HTTP)",
+                                "uk": "Довірена мережа LAN (HTTP)",
+                                "zh-cn": "可信局域网（HTTP）"
+                            },
+                            "value": "trustedLan"
+                        }
+                    ],
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "web_lan_warning_2319": {
+                    "type": "staticText",
+                    "text": {
+                        "de": "ACHTUNG: Im Trusted-LAN-Modus können Geräte im freigegebenen Netzwerk ohne Benutzeranmeldung auf Kameras, Aufzeichnungen und Steuerungsfunktionen zugreifen. HTTP ist unverschlüsselt. Nur in einem vertrauenswürdigen privaten Netzwerk verwenden. Niemals ins Internet freigeben.",
+                        "en": "WARNING: In Trusted LAN mode, devices in the permitted network can access cameras, recordings and controls without a user login. HTTP is unencrypted. Use only in a trusted private network. Never expose it to the Internet.",
+                        "es": "ADVERTENCIA: En el modo LAN de confianza, los dispositivos de la red permitida pueden acceder a cámaras, grabaciones y controles sin iniciar sesión. HTTP no está cifrado. Usar solo en una red privada de confianza. Nunca exponer a Internet.",
+                        "fr": "ATTENTION : En mode LAN de confiance, les appareils du réseau autorisé peuvent accéder aux caméras, enregistrements et commandes sans connexion utilisateur. HTTP n'est pas chiffré. Utiliser uniquement sur un réseau privé de confiance. Ne jamais exposer à Internet.",
+                        "it": "ATTENZIONE: In modalità LAN attendibile, i dispositivi della rete consentita possono accedere a telecamere, registrazioni e controlli senza autenticazione. HTTP non è cifrato. Usare solo in una rete privata attendibile. Non esporre a Internet.",
+                        "nl": "WAARSCHUWING: In de vertrouwde LAN-modus kunnen apparaten in het toegestane netwerk zonder aanmelding toegang krijgen tot camera's, opnamen en bediening. HTTP is niet versleuteld. Alleen gebruiken in een vertrouwd privénetwerk. Nooit blootstellen aan internet.",
+                        "pl": "UWAGA: W trybie zaufanej sieci LAN urządzenia w dozwolonej sieci mogą uzyskać dostęp do kamer, nagrań i sterowania bez logowania. HTTP nie jest szyfrowany. Używać tylko w zaufanej sieci prywatnej. Nigdy nie udostępniać w Internecie.",
+                        "pt": "AVISO: No modo LAN confiável, os dispositivos da rede permitida podem aceder a câmaras, gravações e controlos sem autenticação. HTTP não é encriptado. Utilizar apenas numa rede privada confiável. Nunca expor à Internet.",
+                        "ru": "ВНИМАНИЕ: В режиме доверенной сети LAN устройства разрешённой сети могут получать доступ к камерам, записям и управлению без входа пользователя. HTTP не шифруется. Используйте только в доверенной частной сети. Не открывайте доступ из Интернета.",
+                        "uk": "УВАГА: У режимі довіреної мережі LAN пристрої дозволеної мережі можуть отримувати доступ до камер, записів і керування без входу користувача. HTTP не шифрується. Використовуйте лише в довіреній приватній мережі. Не відкривайте доступ з Інтернету.",
+                        "zh-cn": "警告：在可信局域网模式下，允许网络中的设备无需用户登录即可访问摄像头、录像及控制功能。HTTP 未加密。仅在可信私有网络中使用，切勿暴露到互联网。"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "liveWebLanHost": {
+                    "type": "text",
+                    "label": {
+                        "de": "LAN-Webadresse mit Port (z. B. 192.168.1.10:8082)",
+                        "en": "LAN web address with port (e.g. 192.168.1.10:8082)",
+                        "es": "Dirección web LAN con puerto (p. ej. 192.168.1.10:8082)",
+                        "fr": "Adresse web LAN avec port (ex. 192.168.1.10:8082)",
+                        "it": "Indirizzo web LAN con porta (es. 192.168.1.10:8082)",
+                        "nl": "LAN-webadres met poort (bijv. 192.168.1.10:8082)",
+                        "pl": "Adres WWW LAN z portem (np. 192.168.1.10:8082)",
+                        "pt": "Endereço web LAN com porta (ex. 192.168.1.10:8082)",
+                        "ru": "Веб-адрес LAN с портом (например, 192.168.1.10:8082)",
+                        "uk": "Веб-адреса LAN з портом (наприклад, 192.168.1.10:8082)",
+                        "zh-cn": "局域网网页地址及端口（例如 192.168.1.10:8082）"
+                    },
+                    "default": "",
+                    "hidden": "data.liveWebSecurityMode !== 'trustedLan'",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "liveWebLanCidr": {
+                    "type": "text",
+                    "label": {
+                        "de": "Erlaubtes privates IPv4-Netz (z. B. 192.168.1.0/24)",
+                        "en": "Allowed private IPv4 network (e.g. 192.168.1.0/24)",
+                        "es": "Red IPv4 privada permitida (p. ej. 192.168.1.0/24)",
+                        "fr": "Réseau IPv4 privé autorisé (ex. 192.168.1.0/24)",
+                        "it": "Rete IPv4 privata consentita (es. 192.168.1.0/24)",
+                        "nl": "Toegestaan privé-IPv4-netwerk (bijv. 192.168.1.0/24)",
+                        "pl": "Dozwolona prywatna sieć IPv4 (np. 192.168.1.0/24)",
+                        "pt": "Rede IPv4 privada permitida (ex. 192.168.1.0/24)",
+                        "ru": "Разрешённая частная сеть IPv4 (например, 192.168.1.0/24)",
+                        "uk": "Дозволена приватна мережа IPv4 (наприклад, 192.168.1.0/24)",
+                        "zh-cn": "允许的私有 IPv4 网络（例如 192.168.1.0/24）"
+                    },
+                    "default": "",
+                    "hidden": "data.liveWebSecurityMode !== 'trustedLan'",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "tab_diagnostics": {
+            "type": "panel",
+            "label": "blinkDiagnosticsTab",
+            "items": {
+                "_diagnosticsHeader": {
+                    "type": "header",
+                    "text": "blinkDiagnosticsHeader",
+                    "size": 2,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_diagnosticsHelp": {
+                    "type": "staticText",
+                    "text": "blinkDiagnosticsHelp",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_diagnosticsStatus": {
+                    "type": "textSendTo",
+                    "command": "runtimeDiagnostics",
+                    "container": "div",
+                    "data": {},
+                    "copyToClipboard": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_diagnosticsRefresh": {
+                    "type": "sendTo",
+                    "label": "blinkDiagnosticsRefresh",
+                    "command": "runtimeDiagnostics",
+                    "data": {},
+                    "showProcess": true,
+                    "timeout": 30000,
+                    "variant": "outlined",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
         }
-      }
     }
-  }
 }

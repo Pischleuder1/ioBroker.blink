@@ -450,6 +450,29 @@ The LiveView web grid helper is supported on Linux-based ioBroker installations 
 
 All product and company names or logos are trademarks™ or registered® trademarks of their respective holders. Use of them does not imply any affiliation with or endorsement by them or any associated subsidiaries! This personal project is maintained in spare time and has no business goal. Blink is a trademark of Amazon Technologies, Inc..
 
+## Native LiveView WebExtension (0.1.0)
+
+The native LiveView WebExtension requires an explicitly selected
+ioBroker web instance, for example `web.0`.
+
+- Protected mode requires HTTPS and authentication.
+- Trusted LAN mode requires a trusted private IPv4 subnet and
+  HTTP without authentication. The configured host and port must
+  match the selected web instance.
+- Do not expose Trusted LAN access to the public Internet.
+- Wildcard web instance assignments are not supported.
+- LiveView availability depends on the camera model and the
+  required local streaming dependencies.
+- Python, GStreamer, FFmpeg and FFprobe are checked at runtime.
+
+An empty web instance selection disables the WebExtension.
+
+The adapter can report `HLS_PLAYBACK_ROUTE_UNAVAILABLE` when
+the HLS publication configuration is invalid.
+
+If an unpublished cloud session cannot be confirmed as stopped,
+the adapter reports `UNPUBLISHED_CLOUD_SESSION_CLEANUP_INCOMPLETE`.
+
 ## Changelog
 
 Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
@@ -458,6 +481,21 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.0 (2026-12-14)
+
+- Added native LiveView streaming backends, including IMMI,
+  RTSPS/HLS and Dunlin WebRTC.
+- Added a native ioBroker WebExtension with protected and
+  Trusted LAN access modes.
+- Improved multi-instance isolation, directory handling,
+  session management and streaming port conflict detection.
+- Improved LiveView error handling and session-specific cleanup.
+- Added runtime dependency diagnostics.
+- Improved JavaScript type checking, ESLint compliance and
+  JSDoc annotations.
+- Updated regression tests and validated the npm package
+  and official ioBroker adapter startup test.
+
 ### 0.0.45 (2026-11-29)
 
 - Fixed automatic updates of the Blink video grid when the

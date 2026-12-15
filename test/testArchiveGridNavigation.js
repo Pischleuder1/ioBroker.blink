@@ -154,14 +154,14 @@ describe('Blink archive grid navigation', function () {
 	});
 
 	it('ignores a page response after returning to calendar', async function () {
-		let finishRequest;
+		const { promise: deferred, resolve: finishRequest } = Promise.withResolvers();
+		let requestStarted = false;
 
-		const env = createEnvironment(
-			() =>
-				new Promise(resolve => {
-					finishRequest = resolve;
-				}),
-		);
+		const env = createEnvironment(() => {
+			assert.equal(requestStarted, false);
+			requestStarted = true;
+			return deferred;
+		});
 
 		env.context.navigate(env.cameraId, 1);
 
@@ -170,6 +170,7 @@ describe('Blink archive grid navigation', function () {
 
 		env.context.returnToArchiveCalendar(env.cameraId);
 
+		assert.equal(requestStarted, true);
 		finishRequest(response(2));
 		await flush();
 
@@ -195,14 +196,14 @@ describe('Blink archive grid navigation', function () {
 	});
 
 	it('disables navigation during page loading', async function () {
-		let finishRequest;
+		const { promise: deferred, resolve: finishRequest } = Promise.withResolvers();
+		let requestStarted = false;
 
-		const env = createEnvironment(
-			() =>
-				new Promise(resolve => {
-					finishRequest = resolve;
-				}),
-		);
+		const env = createEnvironment(() => {
+			assert.equal(requestStarted, false);
+			requestStarted = true;
+			return deferred;
+		});
 
 		env.context.navigate(env.cameraId, 1);
 
@@ -214,6 +215,7 @@ describe('Blink archive grid navigation', function () {
 
 		assert.equal(env.requests.length, 1);
 
+		assert.equal(requestStarted, true);
 		finishRequest(response(2));
 		await flush();
 

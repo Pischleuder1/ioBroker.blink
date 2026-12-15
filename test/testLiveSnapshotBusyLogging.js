@@ -2,10 +2,20 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
-const { describe, it } = require('mocha');
+const { describe, it, afterEach } = require('mocha');
+
+const temporarySnapshotDirs = new Set();
+
+afterEach(() => {
+    for (const dir of temporarySnapshotDirs) {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+    temporarySnapshotDirs.clear();
+});
 
 const mainSource = fs.readFileSync(
     path.join(__dirname, '../main.js'),
@@ -25,12 +35,12 @@ function createAdapter(snapshot) {
             return { Adapter: MockAdapter };
         }
         if (name === './lib/blink-api') {
-            return { snapshot };
+            return { createBlinkApi: () => ({ snapshot }) };
         }
         if (name === './lib/mjpeg-server') {
             return { MjpegServer: class {} };
         }
-        return require(name);
+        return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
     };
 
     const mod = { exports: {} };
@@ -41,6 +51,8 @@ function createAdapter(snapshot) {
             module: mod,
             require: mockRequire,
             Buffer,
+            setTimeout,
+            clearTimeout,
         },
         {
             filename: 'main.js',
@@ -48,8 +60,13 @@ function createAdapter(snapshot) {
         },
     );
 
+    if (typeof mod.exports !== 'function') {
+        throw new Error('Adapter factory not available');
+    }
+
     const adapter = mod.exports();
 
+    /** @type {{info: string[], debug: string[], warn: string[]}} */
     const logs = {
         info: [],
         debug: [],
@@ -63,9 +80,34 @@ function createAdapter(snapshot) {
     };
 
     adapter.session = {};
+    const snapshotDir = fs.mkdtempSync(
+        path.join(os.tmpdir(), 'blink-busy-test-'),
+    );
+    temporarySnapshotDirs.add(snapshotDir);
+
     adapter.cfg = {
-        snapshotDir: '/tmp',
+        snapshotDir,
         cleanupOldSnapshots: false,
+        email: 'snapshot-test@example.invalid',
+    };
+
+    adapter.getObjectViewAsync = async (design, search, params) => {
+        assert.equal(design, 'system');
+        assert.equal(search, 'instance');
+        assert.equal(params.startkey, 'system.adapter.blink.');
+        assert.equal(params.endkey, 'system.adapter.blink.\u9999');
+        const id = 'system.adapter.' + adapter.namespace;
+        return {
+            rows: [{
+                id,
+                value: {
+                    _id: id,
+                    type: 'instance',
+                    common: { enabled: true },
+                    native: { email: 'snapshot-test@example.invalid' },
+                },
+            }],
+        };
     };
 
     adapter.camerasById.set('101', {
@@ -75,6 +117,8 @@ function createAdapter(snapshot) {
     });
 
     adapter.setLiveStates = async () => {};
+    adapter.getStateAsync = async () => null;
+    adapter.setStateAsync = async () => {};
 
     return { adapter, logs };
 }

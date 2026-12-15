@@ -50,14 +50,14 @@ describe('Blink history cleanup protection', () => {
 			}
 
 			if (name === './lib/blink-api') {
-				return {};
+				return { createBlinkApi: () => ({}) };
 			}
 
 			if (name === './lib/mjpeg-server') {
 				return { MjpegServer: class {} };
 			}
 
-			return require(name);
+			return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
 		};
 
 		const mod = {

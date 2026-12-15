@@ -71,5 +71,11 @@
     "The adapter provides a local HTTP server that exposes live images as an MJPEG stream per camera. Wired cameras such as Mini, Floodlight and Doorbell are polled continuously. Battery-powered cameras are only polled while a stream client is connected or when live_request was triggered.": "Adapter udostępnia lokalny serwer HTTP, który publikuje obraz na żywo jako strumień MJPEG dla każdej kamery. Kamery zasilane, takie jak Mini, Floodlight i Doorbell, są odpytywane ciągle. Kamery bateryjne są odpytywane tylko wtedy, gdy klient strumienia jest połączony lub gdy wyzwolono live_request.",
     "Usage": "Usage",
     "Wired camera minimum interval (sec.)": "Wired camera minimum interval (sec.)",
-    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log"
+    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log",
+    "blinkDiagnosticsTab": "Diagnostyka systemu",
+    "blinkDiagnosticsHeader": "Dunlin - Wymagania systemowe",
+    "blinkDiagnosticsRefresh": "Sprawdź ponownie",
+    "blinkDiagnosticsHelp": "Diagnostyka pokazuje środowisko wykonawcze instancji Blink w podanym czasie. Instancja musi być uruchomiona. Ponowne sprawdzenie wyświetla wynik w oknie dialogowym.",
+    "blinkStreamPortAutomatic2260": "Port MJPEG (0 = automatyczny)",
+    "blinkHlsPortAutomatic2260": "Port HLS (0 = automatyczny)"
 }

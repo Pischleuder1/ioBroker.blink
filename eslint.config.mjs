@@ -18,6 +18,7 @@ export default [
 			'admin/admin.d.ts',
 			'admin/blockly.js',
 			'**/adapter-config.d.ts',
+			'lib/vendor/hls.min.js',
 			'widgets/**/*.js'
 		],
 	},
@@ -30,6 +31,14 @@ export default [
 			// 'jsdoc/require-param-description': 'off',
 			// 'jsdoc/require-returns-description': 'off',
 			// 'jsdoc/require-returns-check': 'off',
+		},
+	},
+	{
+		// JavaScript uses JSDoc annotations for TypeScript checking.
+		// Preserve tag validation while allowing JavaScript type annotations.
+		files: ['**/*.js'],
+		rules: {
+			'jsdoc/check-tag-names': ['warn', { typed: false }],
 		},
 	},
 ];

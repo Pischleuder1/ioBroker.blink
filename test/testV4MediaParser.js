@@ -10,13 +10,29 @@ const { describe, it } = require('mocha');
 
 const source = fs.readFileSync(path.join(__dirname, '../lib/blink-api.js'), 'utf8');
 
-const start = source.indexOf('function parseV4MediaResponse(');
-const end = source.indexOf('\nfunction _isSystemBusyError(', start);
+const ts = require('typescript');
 
-assert.ok(start >= 0);
-assert.ok(end > start);
+new vm.Script(source);
 
-const parse = vm.runInNewContext(`(${source.slice(start, end).trim()})`);
+const tree = ts.createSourceFile('blink-api.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+const matches = [];
+
+const visit = node => {
+	if (ts.isFunctionDeclaration(node) && node.name?.text === 'parseV4MediaResponse') {
+		matches.push(node);
+	}
+
+	ts.forEachChild(node, visit);
+};
+
+visit(tree);
+
+assert.equal(matches.length, 1);
+assert.ok(matches[0].body);
+
+const functionSource = matches[0].getText(tree);
+
+const parse = vm.runInNewContext(`(${functionSource})`);
 
 describe('Blink v4 media response parser', () => {
 	it('preserves a 19-digit pagination key', () => {

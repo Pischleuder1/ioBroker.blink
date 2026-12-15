@@ -71,5 +71,11 @@
     "The adapter provides a local HTTP server that exposes live images as an MJPEG stream per camera. Wired cameras such as Mini, Floodlight and Doorbell are polled continuously. Battery-powered cameras are only polled while a stream client is connected or when live_request was triggered.": "Адаптер надає локальний HTTP-сервер, який віддає живі зображення як MJPEG-потік для кожної камери. Дротові камери, як-от Mini, Floodlight і Doorbell, опитуються постійно. Камери на батареї опитуються лише коли підключено клієнт потоку або коли було викликано live_request.",
     "Usage": "Usage",
     "Wired camera minimum interval (sec.)": "Wired camera minimum interval (sec.)",
-    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log"
+    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log",
+    "blinkDiagnosticsTab": "Діагностика системи",
+    "blinkDiagnosticsHeader": "Dunlin - Системні вимоги",
+    "blinkDiagnosticsRefresh": "Перевірити знову",
+    "blinkDiagnosticsHelp": "Діагностика показує середовище виконання екземпляра Blink на вказаний час. Екземпляр має бути запущений. Повторна перевірка відображає результат у діалоговому вікні.",
+    "blinkStreamPortAutomatic2260": "Порт MJPEG (0 = автоматично)",
+    "blinkHlsPortAutomatic2260": "Порт HLS (0 = автоматично)"
 }

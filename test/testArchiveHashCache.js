@@ -7,6 +7,13 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const vm = require('node:vm');
 
+/**
+ * @typedef {object} ArchiveHashExports
+ * @property {(file: string, stat: {size: number, mtimeMs: number, ctimeMs: number}) => Promise<string>} hashFile
+ * @property {Map<string, unknown>} cache
+ * @property {number} cacheLimit
+ */
+
 function createHarness() {
     const source = JSON.parse(
         fs.readFileSync(
@@ -38,12 +45,24 @@ function createHarness() {
         context,
     );
 
+    assert.ok('hashFile' in context);
+    assert.ok('cache' in context);
+    assert.ok('cacheLimit' in context);
+    assert.equal(typeof context.hashFile, 'function');
+    assert.equal(Object.prototype.toString.call(context.cache), '[object Map]');
+    assert.equal(typeof context.cacheLimit, 'number');
+
+    const exports = /** @type {ArchiveHashExports} */ (context);
+
     const root = fs.mkdtempSync(
         path.join(os.tmpdir(), 'blink-hash-test-'),
     );
 
     return {
         ...context,
+        hashFile: exports.hashFile,
+        cache: exports.cache,
+        cacheLimit: exports.cacheLimit,
         root,
         createFile(name, data) {
             const file = path.join(root, name);

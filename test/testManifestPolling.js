@@ -14,7 +14,8 @@ const source = fs.readFileSync(
 const start = source.indexOf(
     'async function _pollUntilReady(',
 );
-const end = source.indexOf('\n/**', start);
+const closing = source.indexOf('\n\t}', start);
+const end = closing >= 0 ? closing + 3 : -1;
 
 assert.ok(start >= 0 && end > start);
 
@@ -52,10 +53,7 @@ describe('Local Storage HTTP 409 polling', () => {
             attempts++;
 
             if (attempts <= 2) {
-                const err = new Error(
-                    'HTTP 409: {"code":2113,"message":"Manifest command is in process"}',
-                );
-                err.statusCode = 409;
+                const err = Object.assign(new Error('HTTP 409: {"code":2113,"message":"Manifest command is in process"}'), { statusCode: 409 });
                 throw err;
             }
 
@@ -71,10 +69,7 @@ describe('Local Storage HTTP 409 polling', () => {
         const { poll, delays } = createPollingFixture();
         let attempts = 0;
 
-        const busy = new Error(
-            'HTTP 409: {"message":"System is busy"}',
-        );
-        busy.statusCode = 409;
+        const busy = Object.assign(new Error('HTTP 409: {"message":"System is busy"}'), { statusCode: 409 });
 
         await assert.rejects(
             poll(async () => {
@@ -92,8 +87,7 @@ describe('Local Storage HTTP 409 polling', () => {
         const { poll, delays } = createPollingFixture();
         let attempts = 0;
 
-        const conflict = new Error('HTTP 409: Conflict');
-        conflict.statusCode = 409;
+        const conflict = Object.assign(new Error('HTTP 409: Conflict'), { statusCode: 409 });
 
         await assert.rejects(
             poll(async () => {
