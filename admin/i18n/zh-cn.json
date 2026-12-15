@@ -71,5 +71,11 @@
     "The adapter provides a local HTTP server that exposes live images as an MJPEG stream per camera. Wired cameras such as Mini, Floodlight and Doorbell are polled continuously. Battery-powered cameras are only polled while a stream client is connected or when live_request was triggered.": "该适配器提供一个本地 HTTP 服务器，为每个摄像机以 MJPEG 流形式提供实时图像。有线摄像机（如 Mini、Floodlight 和 Doorbell）会持续轮询。电池供电摄像机仅在流客户端连接期间或触发 live_request 时轮询。",
     "Usage": "Usage",
     "Wired camera minimum interval (sec.)": "Wired camera minimum interval (sec.)",
-    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log"
+    "Writes /tmp/blink_debug.log": "Writes /tmp/blink_debug.log",
+    "blinkDiagnosticsTab": "系统诊断",
+    "blinkDiagnosticsHeader": "Dunlin - 系统要求",
+    "blinkDiagnosticsRefresh": "重新检查",
+    "blinkDiagnosticsHelp": "诊断显示 Blink 实例在指定检查时间的运行环境。实例必须处于运行状态。重新检查将在对话框中显示当前结果。",
+    "blinkStreamPortAutomatic2260": "MJPEG 端口（0 = 自动）",
+    "blinkHlsPortAutomatic2260": "HLS 端口（0 = 自动）"
 }

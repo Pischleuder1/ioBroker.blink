@@ -24,7 +24,8 @@ describe('Blink archive calendar HTTP endpoint', function () {
 
 		let status = 0;
 		let body = '';
-		let readOptions = null;
+		/** @type {{readOptions: {all?: boolean} | null}} */
+		const captured = { readOptions: null };
 
 		const res = {
 			writeHead(code) {
@@ -38,7 +39,7 @@ describe('Blink archive calendar HTTP endpoint', function () {
 		const context = {
 			discoverCameras: async () => cameras,
 			readArchiveClipsForCamera: async (camera, options) => {
-				readOptions = options;
+				captured.readOptions = options;
 				return clips;
 			},
 			summarizeArchiveDays: items => {
@@ -67,7 +68,7 @@ describe('Blink archive calendar HTTP endpoint', function () {
 		return {
 			status,
 			body: JSON.parse(body),
-			readOptions,
+			readOptions: captured.readOptions,
 		};
 	}
 
@@ -86,6 +87,7 @@ describe('Blink archive calendar HTTP endpoint', function () {
 			{ date: '2026-11-27', count: 30 },
 		]);
 
+		assert.ok(result.readOptions);
 		assert.equal(result.readOptions.all, true);
 	});
 

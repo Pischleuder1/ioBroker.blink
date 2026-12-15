@@ -3,158 +3,244 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const cp = require('node:child_process');
-const vm = require('node:vm');
+const ts = require('typescript');
 
 const root = path.join(__dirname, '..');
-const template = require('../lib/blink-video-url-server.json');
 
-const source = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-const start = source.indexOf('\tasync installBlinkVideoUrlServerScript() {');
-const end = source.indexOf('\n\t/**', start);
-
-assert.ok(start >= 0 && end > start);
-
-const method = source.slice(start, end).trim();
-
-const installer = vm.runInNewContext(`({${method}})`, {
-	fs,
-	path,
-	crypto,
-	__dirname: root,
-}).installBlinkVideoUrlServerScript;
-
-function hash(value) {
-	return crypto.createHash('sha256').update(value).digest('hex');
+function read(name) {
+	return fs.readFileSync(path.join(root, name), 'utf8');
 }
 
-function previousSource(tag) {
-	const raw = cp.execFileSync('git', ['show', `${tag}:lib/blink-video-url-server.json`], {
-		cwd: root,
-		encoding: 'utf8',
-	});
-	return JSON.parse(raw).common.source;
+function parse(name) {
+	return ts.createSourceFile(
+		name,
+		read(name),
+		ts.ScriptTarget.Latest,
+		true,
+		ts.ScriptKind.JS,
+	);
 }
 
-function harness(existing) {
-	const writes = [];
-	const warnings = [];
-	const logs = [];
+const main = read('main.js');
 
-	const adapter = {
-		log: {
-			warn: message => warnings.push(message),
-			info: message => logs.push(message),
-			debug: () => {},
-		},
-		compareVersions(a, b) {
-			const aa = a.split('.').map(Number);
-			const bb = b.split('.').map(Number);
-			for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
-				const d = (aa[i] || 0) - (bb[i] || 0);
-				if (d) return Math.sign(d);
-			}
-			return 0;
-		},
-		async getForeignObjectAsync() {
-			return existing;
-		},
-		async setForeignObjectAsync(id, obj) {
-			writes.push({ id, obj });
-		},
-	};
+const metadata = JSON.parse(read('package.json'));
+const ioMetadata = JSON.parse(read('io-package.json'));
 
-	return {
-		writes,
-		warnings,
-		logs,
-		run: () => installer.call(adapter),
-	};
-}
+const legacyFile = 'lib/blink-video-url-server.json';
+const extensionFile = 'lib/blink-web-extension.js';
 
-function oldObject(scriptSource, native = { scriptVersion: '0.0.33' }) {
-	return {
-		_id: 'script.js.common.blink-video-url-server',
-		type: 'script',
-		common: {
-			name: 'Existing Grid',
-			enabled: true,
-			engine: 'system.adapter.javascript.0',
-			source: scriptSource,
-		},
-		native: { ...native, customSetting: 'preserve-me' },
-	};
-}
+const foreignWritePattern =
+	/^(?:set|extend|del)ForeignObject(?:NotExists)?(?:Async)?$/;
 
-describe('Blink grid automatic update safety', function () {
-	for (const tag of ['v0.0.42', 'v0.0.43', 'v0.0.44']) {
-		it(`updates the unchanged original from ${tag}`, async function () {
-			const h = harness(oldObject(previousSource(tag)));
-			await h.run();
+function javascriptFiles(directory) {
+	/** @type {string[]} */
+	const files = [];
 
-			assert.equal(h.writes.length, 1);
-			const updated = h.writes[0].obj;
+	for (const entry of fs.readdirSync(
+		path.join(root, directory),
+		{ withFileTypes: true },
+	)) {
+		const name = path.posix.join(directory, entry.name);
 
-			assert.equal(updated.common.source, template.common.source);
-			assert.equal(updated.common.enabled, true);
-			assert.equal(updated.common.name, 'Existing Grid');
-			assert.equal(updated.native.customSetting, 'preserve-me');
-			assert.equal(updated.native.scriptVersion, '0.0.45');
-			assert.equal(updated.native.sourceSha256, hash(template.common.source));
-		});
+		if (entry.isSymbolicLink() || entry.name === 'vendor') {
+			continue;
+		}
+
+		if (entry.isDirectory()) {
+			files.push(...javascriptFiles(name));
+		} else if (entry.isFile() && name.endsWith('.js')) {
+			files.push(name);
+		}
 	}
 
-	it('does not overwrite a manually modified legacy script', async function () {
-		const h = harness(oldObject(previousSource('v0.0.43') + '\n// custom'));
-		await h.run();
+	return files;
+}
 
-		assert.equal(h.writes.length, 0);
-		assert.ok(h.warnings.some(w => w.includes('manual changes')));
-	});
+/**
+ * Collect direct foreign-object write call sites.
+ *
+ * @param {string} name JavaScript source filename.
+ */
+function collectForeignWrites(name) {
+	const tree = parse(name);
 
-	it('does not overwrite a script without a version marker', async function () {
-		const h = harness(oldObject(previousSource('v0.0.43'), {}));
-		await h.run();
+	/** @type {{file: string, method: string, target: string}[]} */
+	const writes = [];
 
-		assert.equal(h.writes.length, 0);
-	});
+	function visit(node) {
+		if (ts.isCallExpression(node)) {
+			const callee = node.expression;
+			let method = '';
 
-	it('does not overwrite a modified managed script', async function () {
-		const original = previousSource('v0.0.43');
-		const h = harness(
-			oldObject(original + '\n// custom', {
-				scriptVersion: '0.0.34',
-				sourceSha256: hash(original),
-			}),
+			if (ts.isPropertyAccessExpression(callee)) {
+				method = callee.name.text;
+			} else if (
+				ts.isElementAccessExpression(callee) &&
+				ts.isStringLiteral(callee.argumentExpression)
+			) {
+				method = callee.argumentExpression.text;
+			}
+
+			if (foreignWritePattern.test(method)) {
+				const target = node.arguments[0];
+
+				writes.push({
+					file: name,
+					method,
+					target: target ? target.getText(tree) : '',
+				});
+			}
+		}
+
+		ts.forEachChild(node, visit);
+	}
+
+	visit(tree);
+	return writes;
+}
+
+/**
+ * Verify the explicit legacy port rejection.
+ *
+ * @param {string} filename TLS policy filename.
+ */
+function assertLegacyPortRejected(filename) {
+	const source = read(filename);
+
+	assert.match(
+		source,
+		/if\s*\(\s*!Number\.isInteger\(port\)\s*\|\|\s*port\s*<\s*1\s*\|\|\s*port\s*>\s*65535\s*\|\|\s*port\s*===\s*8085\s*\)\s*\{\s*throw new Error\(['"]RELAY_PORT_NOT_ALLOWED['"]\)/,
+	);
+
+	assert.match(
+		source,
+		/\brejectUnauthorized\s*:\s*true\b/,
+	);
+}
+
+describe('Blink legacy grid isolation', function () {
+	it('does not contain the historical automatic grid installer', function () {
+		assert.doesNotMatch(
+			main,
+			/\binstallBlinkVideoUrlServerScript\b/,
 		);
 
-		await h.run();
-		assert.equal(h.writes.length, 0);
+		assert.doesNotMatch(
+			main,
+			/script\.js\.common\.blink-video-url-server/,
+		);
 	});
 
-	it('does not downgrade a newer script', async function () {
-		const h = harness(
-			oldObject(previousSource('v0.0.44'), {
-				scriptVersion: '0.0.99',
-			}),
+	it('does not invoke legacy grid installation during startup', function () {
+		const tree = parse('main.js');
+
+		/** @type {string[]} */
+		const readyMethods = [];
+
+		function visit(node) {
+			if (
+				ts.isMethodDeclaration(node) &&
+				node.name.getText(tree) === 'onReady'
+			) {
+				readyMethods.push(node.getText(tree));
+			}
+
+			ts.forEachChild(node, visit);
+		}
+
+		visit(tree);
+
+		assert.equal(readyMethods.length, 1);
+
+		const ready = readyMethods[0];
+
+		assert.doesNotMatch(
+			ready,
+			/installBlinkVideoUrlServerScript|blink-video-url-server|script\.js\.common/,
 		);
 
-		await h.run();
-		assert.equal(h.writes.length, 0);
+		assert.match(
+			ready,
+			/this\.ensureRootObjects\s*\(/,
+		);
+
+		assert.match(
+			ready,
+			/this\.connectAndPollWithSessionRecovery\s*\(/,
+		);
 	});
 
-	it('creates a new script with its version and SHA-256', async function () {
-		const h = harness(null);
-		await h.run();
+	it('restricts direct foreign object writes to its own instance configuration', function () {
+		const files = [
+			'main.js',
+			...javascriptFiles('lib'),
+		];
 
-		assert.equal(h.writes.length, 1);
-		assert.equal(h.writes[0].id, 'script.js.common.blink-video-url-server');
+		const writes = files.flatMap(collectForeignWrites);
 
-		const created = h.writes[0].obj;
-		assert.equal(created.common.source, template.common.source);
-		assert.equal(created.native.scriptVersion, '0.0.45');
-		assert.equal(created.native.sourceSha256, hash(template.common.source));
-		assert.equal(created.common.enabled, template.common.enabled === true);
+		assert.equal(writes.length, 2);
+
+		for (const write of writes) {
+			assert.equal(write.file, 'main.js');
+
+			assert.equal(
+				write.method,
+				'extendForeignObjectAsync',
+			);
+
+			assert.equal(
+				write.target,
+				'`system.adapter.${this.namespace}`',
+			);
+		}
+	});
+
+	it('does not list the legacy executable script for npm distribution', function () {
+		assert.ok(Array.isArray(metadata.files));
+
+		assert.equal(
+			metadata.files.includes(legacyFile),
+			false,
+		);
+
+		assert.equal(
+			fs.existsSync(path.join(root, legacyFile)),
+			true,
+		);
+	});
+
+	it('includes the current web extension in the npm file list', function () {
+		assert.ok(Array.isArray(metadata.files));
+		assert.ok(metadata.files.includes(extensionFile));
+
+		assert.ok(
+			fs.statSync(
+				path.join(root, extensionFile),
+			).isFile(),
+		);
+	});
+
+	it('registers the current web extension instead of the legacy grid', function () {
+		assert.equal(
+			ioMetadata.common.webExtension,
+			extensionFile,
+		);
+
+		assert.match(
+			read(extensionFile),
+			/module\.exports\s*=\s*BlinkWebExtension\s*;/,
+		);
+	});
+
+	it('explicitly rejects legacy port 8085 in the DNS relay TLS policy', function () {
+		assertLegacyPortRejected(
+			'lib/relay-tls-policy.js',
+		);
+	});
+
+	it('explicitly rejects legacy port 8085 in the IP relay TLS policy', function () {
+		assertLegacyPortRejected(
+			'lib/relay-ip-tls-policy.js',
+		);
 	});
 });

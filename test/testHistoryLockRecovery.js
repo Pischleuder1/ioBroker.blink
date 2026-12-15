@@ -23,19 +23,19 @@ function createTestAdapter(api, dir) {
 			return { Adapter: MockAdapter };
 		}
 		if (name === './lib/blink-api') {
-			return api;
+			return { createBlinkApi: () => (api) };
 		}
 		if (name === './lib/mjpeg-server') {
 			return { MjpegServer: class {} };
 		}
-		return require(name);
+		return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
 	};
 
 	const mod = { exports: /** @type {any} */ ({}) };
 
 	vm.runInNewContext(
 		mainSource,
-		{ module: mod, require: mockRequire, Buffer },
+		{ module: mod, require: mockRequire, Buffer, setTimeout, clearTimeout },
 		{ filename: 'main.js', timeout: 3000 },
 	);
 
@@ -43,7 +43,30 @@ function createTestAdapter(api, dir) {
 	const states = new Map();
 
 	adapter.session = {};
-	adapter.cfg = { snapshotDir: dir };
+	adapter.cfg = {
+		snapshotDir: dir,
+		email: 'history-test@example.invalid',
+	};
+	adapter.getObjectViewAsync = async (design, search, params) => {
+		assert.strictEqual(design, 'system');
+		assert.strictEqual(search, 'instance');
+		assert.strictEqual(params.startkey, 'system.adapter.blink.');
+		assert.strictEqual(params.endkey, 'system.adapter.blink.\u9999');
+		const id = 'system.adapter.' + adapter.namespace;
+		return {
+			rows: [
+				{
+					id,
+					value: {
+						_id: id,
+						type: 'instance',
+						common: { enabled: true },
+						native: { email: 'history-test@example.invalid' },
+					},
+				},
+			],
+		};
+	};
 	adapter.findSyncIdForNetwork = () => null;
 
 	adapter.log = {

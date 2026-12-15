@@ -1,68 +1,130 @@
 {
-  "name": "iobroker.blink",
-  "version": "0.0.45",
-  "description": "adapter for amazon blink system and ioBroker",
-  "author": {
-    "name": "Pischleuder1",
-    "email": "pischleuder@gmx.de"
-  },
-  "contributors": [],
-  "homepage": "https://github.com/Pischleuder1/ioBroker.blink",
-  "license": "MIT",
-  "keywords": [
-    "security",
-    "blink",
-    "ioBroker",
-    "amazon"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Pischleuder1/ioBroker.blink.git"
-  },
-  "engines": {
-    "node": ">= 22"
-  },
-  "dependencies": {
-    "@iobroker/adapter-core": "^3.4.3"
-  },
-  "devDependencies": {
-    "@alcalzone/release-script": "^5.2.1",
-    "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
-    "@alcalzone/release-script-plugin-license": "^5.2.2",
-    "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
-    "@iobroker/adapter-dev": "^1.5.0",
-    "@iobroker/dev-server": "^0.8.0",
-    "@iobroker/eslint-config": "^2.2.0",
-    "@iobroker/testing": "^6.3.4",
-    "@iobroker/types": "^7.2.5",
-    "@tsconfig/node22": "^22.0.7",
-    "@types/iobroker": "npm:@iobroker/types@^7.2.2",
-    "@types/node": "^22.20.7",
-    "typescript": "^6.0.3"
-  },
-  "main": "main.js",
-  "files": [
-    "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
-    "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
-    "lib/",
-    "www/",
-    "io-package.json",
-    "LICENSE",
-    "main.js"
-  ],
-  "scripts": {
-    "test:js": "mocha --config test/mocharc.custom.json \"{!(node_modules|test)/**/*.test.js,*.test.js,test/**/test!(PackageFiles|Startup).js}\"",
-    "test:package": "mocha test/package --exit",
-    "test:integration": "mocha test/integration --exit",
-    "test": "npm run test:js && npm run test:package",
-    "check": "tsc --noEmit -p tsconfig.check.json",
-    "lint": "eslint -c eslint.config.mjs .",
-    "translate": "translate-adapter",
-    "release": "release-script",
-    "dev-server": "dev-server"
-  },
-  "bugs": {
-    "url": "https://github.com/Pischleuder1/ioBroker.blink/issues"
-  },
-  "readmeFilename": "README.md"
+    "name": "iobroker.blink",
+    "version": "0.1.0",
+    "description": "adapter for amazon blink system and ioBroker",
+    "author": {
+        "name": "Pischleuder1",
+        "email": "pischleuder@gmx.de"
+    },
+    "contributors": [],
+    "homepage": "https://github.com/Pischleuder1/ioBroker.blink",
+    "license": "MIT",
+    "keywords": [
+        "security",
+        "blink",
+        "ioBroker",
+        "amazon"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Pischleuder1/ioBroker.blink.git"
+    },
+    "engines": {
+        "node": ">= 22"
+    },
+    "dependencies": {
+        "@iobroker/adapter-core": "^3.4.3",
+        "ws": "8.22.0"
+    },
+    "devDependencies": {
+        "@alcalzone/release-script": "^5.2.1",
+        "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
+        "@alcalzone/release-script-plugin-license": "^5.2.2",
+        "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
+        "@iobroker/adapter-dev": "^1.5.0",
+        "@iobroker/dev-server": "^0.8.0",
+        "@iobroker/eslint-config": "^2.2.0",
+        "@iobroker/testing": "^6.3.2",
+        "@iobroker/types": "^7.2.5",
+        "@tsconfig/node22": "^22.0.6",
+        "@types/iobroker": "npm:@iobroker/types@^7.2.2",
+        "@types/node": "^22.20.5",
+        "typescript": "^6.0.3"
+    },
+    "main": "main.js",
+    "files": [
+        "LICENSE",
+        "LICENSE-hacs-reference.txt",
+        "README.md",
+        "admin/blink.png",
+        "admin/i18n/de.json",
+        "admin/i18n/en.json",
+        "admin/i18n/es.json",
+        "admin/i18n/fr.json",
+        "admin/i18n/it.json",
+        "admin/i18n/nl.json",
+        "admin/i18n/pl.json",
+        "admin/i18n/pt.json",
+        "admin/i18n/ru.json",
+        "admin/i18n/uk.json",
+        "admin/i18n/zh-cn.json",
+        "admin/jsonConfig.json",
+        "certs/blink-relay-ca.pem",
+        "certs/debian-system-ca.pem",
+        "io-package.json",
+        "isolated-entry.py",
+        "lib/adapter-config.d.ts",
+        "lib/archive-calendar.js",
+        "lib/archive-http.js",
+        "lib/archive-storage.js",
+        "lib/archive-ui.js",
+        "lib/blink-api.js",
+        "lib/blink-rtsps-endpoint.js",
+        "lib/blink-rtsps-hls.js",
+        "lib/blink-rtsps-protocol.js",
+        "lib/blink-rtsps-transport.js",
+        "lib/instance-port-conflicts.js",
+        "lib/instance-ports.js",
+        "lib/legacy-session-migration.js",
+        "lib/instance-account-conflicts.js",
+        "lib/instance-session-cache.js",
+        "lib/instance-debug.js",
+        "lib/instance-directory-conflicts.js",
+        "lib/instance-paths.js",
+        "lib/admin-runtime-diagnostics.js",
+        "lib/blink-web-extension.js",
+        "lib/dunlin/blink-client-id.js",
+        "lib/dunlin/dunlin-hls-access.js",
+        "lib/dunlin/dunlin-keepalive.js",
+        "lib/dunlin/dunlin-process-manager.js",
+        "lib/dunlin/dunlin-session-policy.js",
+        "lib/dunlin/dunlin-webrtc-worker.js",
+        "lib/dunlin/dunlin-worker-input.js",
+        "lib/dunlin/receiver_audio_datachannel_test.py",
+        "lib/dunlin/ring-device-id.js",
+        "lib/dunlin/signalling-protocol.js",
+        "lib/dunlin/websocket-transport.js",
+        "lib/history-native.js",
+        "lib/immi-adapter-bridge.js",
+        "lib/immi-hls-readiness.js",
+        "lib/immi-live-controller.js",
+        "lib/immi-process-manager.js",
+        "lib/liveview-routing.js",
+        "lib/mjpeg-server.js",
+        "lib/relay-ip-tls-policy.js",
+        "lib/relay-tls-policy.js",
+        "lib/rtsps-live-controller.js",
+        "lib/rtsps-network-policy.py",
+        "lib/rtsps-process-manager.js",
+        "lib/runtime-dependencies.js",
+        "lib/vendor/hls.LICENSE",
+        "lib/vendor/hls.min.js",
+        "main.js",
+        "receive-rtsps.js"
+    ],
+    "scripts": {
+        "test:js": "mocha --config test/mocharc.custom.json \"{!(node_modules|test)/**/*.test.js,*.test.js,test/**/test!(PackageFiles|Startup).js}\"",
+        "test:package": "mocha test/package --exit",
+        "test:integration": "mocha test/integration --exit",
+        "test": "npm run test:js && npm run test:package",
+        "check": "tsc --noEmit -p tsconfig.check.json",
+        "lint": "eslint -c eslint.config.mjs .",
+        "translate": "translate-adapter",
+        "release": "release-script",
+        "dev-server": "dev-server"
+    },
+    "bugs": {
+        "url": "https://github.com/Pischleuder1/ioBroker.blink/issues"
+    },
+    "readmeFilename": "README.md"
 }

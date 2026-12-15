@@ -24,7 +24,8 @@ describe('Blink archive day clips HTTP endpoint', function () {
 	async function request(query, archive, cameras) {
 		let status = 0;
 		let body = '';
-		let readOptions = null;
+		/** @type {{readOptions: {all?: boolean} | null}} */
+		const captured = { readOptions: null };
 
 		const response = {
 			writeHead(code) {
@@ -42,7 +43,7 @@ describe('Blink archive day clips HTTP endpoint', function () {
 			String,
 			discoverCameras: async () => cameras,
 			readArchiveClipsForCamera: async (camera, options) => {
-				readOptions = options;
+				captured.readOptions = options;
 				return archive;
 			},
 			archiveCalendarDayKey: value => {
@@ -71,7 +72,7 @@ describe('Blink archive day clips HTTP endpoint', function () {
 		return {
 			status,
 			body: JSON.parse(body),
-			readOptions,
+			readOptions: captured.readOptions,
 		};
 	}
 
@@ -101,6 +102,7 @@ describe('Blink archive day clips HTTP endpoint', function () {
 		assert.equal(result.body.clips.length, 2);
 		assert.equal(result.body.clips[0].file, 'a.mp4');
 		assert.equal(result.body.clips[1].file, 'c.mp4');
+		assert.ok(result.readOptions);
 		assert.equal(result.readOptions.all, true);
 	});
 

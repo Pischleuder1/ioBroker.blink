@@ -24,6 +24,18 @@ describe('Blink archive grid calendar state', function () {
 	function environment(calendarLoader, clipLoader) {
 		const camId = '1419627';
 
+		/**
+		 * @type {{
+		 *     archiveMode: 'calendar' | 'calendar-loading' | 'calendar-error' | 'day-loading' | 'day-error' | null,
+		 *     archiveRequestId: number,
+		 *     archiveMonth: string | null,
+		 *     archiveDays: {date: string, count: number}[],
+		 *     archiveDate: string | null,
+		 *     archiveIdx: number | null,
+		 *     pickIdx: number | null,
+		 *     archiveBtn: {textContent: string}
+		 * }}
+		 */
 		const camera = {
 			archiveMode: null,
 			archiveRequestId: 0,
@@ -133,19 +145,20 @@ describe('Blink archive grid calendar state', function () {
 
 		assert.equal(env.camera.archiveMode, 'calendar');
 		assert.deepEqual(JSON.parse(JSON.stringify(env.camera.archiveDays)), []);
+		assert.ok(typeof env.camera.archiveMonth === 'string');
 		assert.match(env.camera.archiveMonth, /^\d{4}-\d{2}$/);
 		assert.equal(env.renders.length, 1);
 	});
 
 	it('ignores a stale response after returning to current', async function () {
-		let finish;
+		const { promise: deferred, resolve: finish } = Promise.withResolvers();
+		let requestStarted = false;
 
-		const env = environment(
-			() =>
-				new Promise(resolve => {
-					finish = resolve;
-				}),
-		);
+		const env = environment(() => {
+			assert.equal(requestStarted, false);
+			requestStarted = true;
+			return deferred;
+		});
 
 		const pending = env.context.openArchiveCalendar(env.camId);
 
@@ -155,6 +168,7 @@ describe('Blink archive grid calendar state', function () {
 		env.camera.archiveRequestId++;
 		env.camera.archiveMode = null;
 
+		assert.equal(requestStarted, true);
 		finish([{ date: '2026-11-27', count: 10 }]);
 
 		await pending;
@@ -164,16 +178,14 @@ describe('Blink archive grid calendar state', function () {
 	});
 
 	it('ignores an older calendar request', async function () {
-		let finishFirst;
+		const { promise: firstResponse, resolve: finishFirst } = Promise.withResolvers();
 		let calls = 0;
 
 		const env = environment(() => {
 			calls++;
 
 			if (calls === 1) {
-				return new Promise(resolve => {
-					finishFirst = resolve;
-				});
+				return firstResponse;
 			}
 
 			return Promise.resolve([{ date: '2026-11-28', count: 5 }]);
@@ -182,6 +194,7 @@ describe('Blink archive grid calendar state', function () {
 		const first = env.context.openArchiveCalendar(env.camId);
 		await env.context.openArchiveCalendar(env.camId);
 
+		assert.equal(calls, 2);
 		finishFirst([{ date: '2026-09-01', count: 3 }]);
 
 		await first;

@@ -10,13 +10,27 @@ const { describe, it } = require('mocha');
 
 const source = fs.readFileSync(path.join(__dirname, '../lib/blink-api.js'), 'utf8');
 
-const start = source.indexOf('async function getHistoryClips(');
-const end = source.indexOf('\n}\n', start);
+const ts = require('typescript');
 
-assert.ok(start >= 0);
-assert.ok(end > start);
+new vm.Script(source);
 
-const functionSource = source.slice(start, end + 2);
+const tree = ts.createSourceFile('blink-api.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+const matches = [];
+
+const visit = node => {
+	if (ts.isFunctionDeclaration(node) && node.name?.text === 'getHistoryClips') {
+		matches.push(node);
+	}
+
+	ts.forEachChild(node, visit);
+};
+
+visit(tree);
+
+assert.equal(matches.length, 1);
+assert.ok(matches[0].body);
+
+const functionSource = matches[0].getText(tree);
 
 const manifest = {
 	manifestId: 'manifest-test',

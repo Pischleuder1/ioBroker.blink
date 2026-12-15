@@ -13,9 +13,26 @@ const source = fs.readFileSync(
     'utf8',
 );
 
+/**
+ * Create a simulated snapshot API fixture.
+ *
+ * @param {(string | {httpStatus: number} | null)[]} thumbnails Synthetic thumbnail responses.
+ * @param {Buffer[] | null} [imageResponses] Synthetic JPEG responses.
+ * @param {string} [deviceGroup] Device group in the homescreen response.
+ */
 const createFixture = (thumbnails, imageResponses = null, deviceGroup = 'cameras') => {
     let clock = Date.now();
 
+    /**
+     * @type {{
+     *     homescreen: number,
+     *     posts: number,
+     *     postPaths: string[],
+     *     downloads: number,
+     *     baselineDownloads: number,
+     *     downloadPath: string
+     * }}
+     */
     const stats = {
         homescreen: 0,
         posts: 0,
@@ -35,102 +52,101 @@ const createFixture = (thumbnails, imageResponses = null, deviceGroup = 'cameras
 
     const https = {
         request(options, callback) {
-            const request = new EventEmitter();
-
-            request.setTimeout = () => {};
-            request.write = () => {};
-
-            request.end = () => {
-                let responseBody;
-            let statusCode = 200;
-
-                if (
-                    options.method === 'GET' &&
-                    options.path.includes('/homescreen')
-                ) {
-                    const index = Math.min(
-                        stats.homescreen,
-                        thumbnails.length - 1,
-                    );
-
-                    const thumbnail = thumbnails[index];
-                    stats.homescreen++;
+            const request = Object.assign(new EventEmitter(), {
+                setTimeout: () => {},
+                write: () => {},
+                end: () => {
+                    let responseBody;
+                let statusCode = 200;
 
                     if (
-                        thumbnail &&
-                        typeof thumbnail === 'object' &&
-                        thumbnail.httpStatus
+                        options.method === 'GET' &&
+                        options.path.includes('/homescreen')
                     ) {
-                        statusCode = thumbnail.httpStatus;
-                    }
-
-                    const homescreen = {
-                        cameras: [],
-                        owls: [],
-                        doorbells: [],
-                    };
-
-                    if (!Object.hasOwn(homescreen, deviceGroup)) {
-                        throw new Error('Invalid device group');
-                    }
-
-                    homescreen[deviceGroup] = [{
-                        device: { id: 42 },
-                        camera_status: { thumbnail },
-                    }];
-
-                    responseBody = Buffer.from(
-                        JSON.stringify(homescreen),
-                    );
-                } else if (
-                    options.method === 'POST' &&
-                    options.path.includes('/thumbnail')
-                ) {
-                    stats.posts++;
-                    stats.postPaths.push(options.path);
-                    responseBody = Buffer.from('{}');
-                } else if (options.method === 'GET') {
-                    const baseline = stats.posts === 0;
-
-                    if (baseline) {
-                        stats.baselineDownloads++;
-                    } else {
-                        stats.downloads++;
-                    }
-
-                    stats.downloadPath = options.path;
-
-                    if (options.path.includes('/unavailable.jpg')) {
-                        statusCode = 503;
-                        responseBody = Buffer.from('Image unavailable');
-                    } else if (Array.isArray(imageResponses)) {
                         const index = Math.min(
-                            stats.downloads,
-                            imageResponses.length - 1,
+                            stats.homescreen,
+                            thumbnails.length - 1,
                         );
-                        responseBody = imageResponses[index];
+
+                        const thumbnail = thumbnails[index];
+                        stats.homescreen++;
+
+                        if (
+                            thumbnail &&
+                            typeof thumbnail === 'object' &&
+                            thumbnail.httpStatus
+                        ) {
+                            statusCode = thumbnail.httpStatus;
+                        }
+
+                        const homescreen = {
+                            cameras: [],
+                            owls: [],
+                            doorbells: [],
+                        };
+
+                        if (!Object.hasOwn(homescreen, deviceGroup)) {
+                            throw new Error('Invalid device group');
+                        }
+
+                        homescreen[deviceGroup] = [{
+                            device: { id: 42 },
+                            camera_status: { thumbnail },
+                        }];
+
+                        responseBody = Buffer.from(
+                            JSON.stringify(homescreen),
+                        );
+                    } else if (
+                        options.method === 'POST' &&
+                        options.path.includes('/thumbnail')
+                    ) {
+                        stats.posts++;
+                        stats.postPaths.push(options.path);
+                        responseBody = Buffer.from('{}');
+                    } else if (options.method === 'GET') {
+                        const baseline = stats.posts === 0;
+
+                        if (baseline) {
+                            stats.baselineDownloads++;
+                        } else {
+                            stats.downloads++;
+                        }
+
+                        stats.downloadPath = options.path;
+
+                        if (options.path.includes('/unavailable.jpg')) {
+                            statusCode = 503;
+                            responseBody = Buffer.from('Image unavailable');
+                        } else if (Array.isArray(imageResponses)) {
+                            const index = Math.min(
+                                stats.downloads,
+                                imageResponses.length - 1,
+                            );
+                            responseBody = imageResponses[index];
+                        } else {
+                            responseBody = baseline
+                                ? Buffer.from('simulated-previous-jpeg')
+                                : jpeg;
+                        }
                     } else {
-                        responseBody = baseline
-                            ? Buffer.from('simulated-previous-jpeg')
-                            : jpeg;
+                        throw new Error(
+                            `Unexpected request: ${options.method} ${options.path}`,
+                        );
                     }
-                } else {
-                    throw new Error(
-                        `Unexpected request: ${options.method} ${options.path}`,
-                    );
-                }
 
-                process.nextTick(() => {
-                    const response = new EventEmitter();
+                    process.nextTick(() => {
+                        const response = Object.assign(new EventEmitter(), {
+                            statusCode,
+                            headers: {},
+                        });
 
-                    response.statusCode = statusCode;
-                    response.headers = {};
-
-                    callback(response);
-                    response.emit('data', responseBody);
-                    response.emit('end');
-                });
-            };
+                        callback(response);
+                        response.emit('data', responseBody);
+                        response.emit('end');
+                    });
+                },
+            });
 
             return request;
         },
@@ -368,12 +384,12 @@ describe('Issue #56: live.timestamp integration', () => {
                 return { Adapter: MockAdapter };
             }
             if (name === './lib/blink-api') {
-                return {};
+                return { createBlinkApi: () => ({}) };
             }
             if (name === './lib/mjpeg-server') {
                 return { MjpegServer: class {} };
             }
-            return require(name);
+            return require('node:module').createRequire(path.join(__dirname, '../main.js'))(name);
         };
 
         const mod = { exports: {} };
@@ -384,12 +400,18 @@ describe('Issue #56: live.timestamp integration', () => {
                 module: mod,
                 require: mockRequire,
                 Buffer,
+                setTimeout,
+                clearTimeout,
             },
             {
                 filename: 'main.js',
                 timeout: 3000,
             },
         );
+
+        if (typeof mod.exports !== 'function') {
+            throw new Error('Adapter factory not available');
+        }
 
         const adapter = mod.exports();
         const states = new Map();

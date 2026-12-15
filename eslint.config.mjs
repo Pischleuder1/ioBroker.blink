@@ -32,4 +32,12 @@ export default [
 			// 'jsdoc/require-returns-check': 'off',
 		},
 	},
+	{
+		// JavaScript uses JSDoc annotations for TypeScript checking.
+		// Preserve tag validation while allowing JavaScript type annotations.
+		files: ['**/*.js'],
+		rules: {
+			'jsdoc/check-tag-names': ['warn', { typed: false }],
+		},
+	},
 ];

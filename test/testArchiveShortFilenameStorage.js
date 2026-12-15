@@ -218,8 +218,7 @@ describe('Blink short archive filename storage', function () {
 						) {
 							interrupted = String(destination);
 							fs.writeFileSync(interrupted, 'INCOMPLETE-VIDEO');
-							const error = new Error('Simulated NAS copy failure');
-							error.code = 'EIO';
+							const error = Object.assign(new Error('Simulated NAS copy failure'), { code: 'EIO' });
 							throw error;
 						}
 
@@ -382,8 +381,7 @@ describe('Blink short archive filename storage', function () {
 							String(destination).endsWith('.mp4')
 						) {
 							deniedFile = String(destination);
-							const error = new Error('Simulated NAS access denied');
-							error.code = 'EACCES';
+							const error = Object.assign(new Error('Simulated NAS access denied'), { code: 'EACCES' });
 							throw error;
 						}
 
@@ -489,15 +487,8 @@ describe('Blink short archive filename storage', function () {
 	});
 
 	it('preserves an active reservation during cleanup', async function () {
-		let enteredResolve;
-		let resumeResolve;
-
-		const entered = new Promise(resolve => {
-			enteredResolve = resolve;
-		});
-		const resume = new Promise(resolve => {
-			resumeResolve = resolve;
-		});
+		const { promise: entered, resolve: enteredResolve } = Promise.withResolvers();
+		const { promise: resume, resolve: resumeResolve } = Promise.withResolvers();
 
 		const fakePromises = new Proxy(fs.promises, {
 			get(target, prop) {
@@ -505,7 +496,7 @@ describe('Blink short archive filename storage', function () {
 					return async (source, destination, flags) => {
 						if (String(source).endsWith('.blink-archive.tmp') && String(destination).endsWith('.mp4')) {
 							assert.equal(flags, fs.constants.COPYFILE_EXCL);
-							enteredResolve();
+							enteredResolve(undefined);
 							await resume;
 						}
 
@@ -556,7 +547,7 @@ describe('Blink short archive filename storage', function () {
 			assert.equal(removed, 0);
 			assert.equal(fs.readdirSync(h.dir).filter(n => n.endsWith('.blink-reservation')).length, 1);
 
-			resumeResolve();
+			resumeResolve(undefined);
 			assert.equal(await pending, true);
 
 			assert.equal(h.files().length, 1);
@@ -566,7 +557,7 @@ describe('Blink short archive filename storage', function () {
 				[],
 			);
 		} finally {
-			resumeResolve();
+			resumeResolve(undefined);
 			if (pending) {
 				await pending.catch(() => {});
 			}
@@ -589,8 +580,7 @@ describe('Blink short archive filename storage', function () {
 							targetFile = String(destination);
 							fs.writeFileSync(targetFile, partial);
 
-							const error = new Error('Simulated interrupted NAS copy');
-							error.code = 'EIO';
+							const error = Object.assign(new Error('Simulated interrupted NAS copy'), { code: 'EIO' });
 							throw error;
 						}
 
