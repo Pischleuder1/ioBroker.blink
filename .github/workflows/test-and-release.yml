@@ -47,10 +47,24 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           os: ${{ matrix.os }}
+          unit-test-check-pattern: 'test:js'
+          unit-test-command: 'npm run test:js'
+
+  # Verify installation with the released JS-Controller.
+  stable-controller-test:
+    needs: check-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ioBroker/testing-action-adapter@v1
+        env:
+          BLINK_TEST_CONTROLLER_VERSION: '7.2.5'
+        with:
+          node-version: '22.x'
+          os: ubuntu-latest
 
   # Deploys the final package to NPM
   deploy:
-    needs: [check-and-lint, adapter-tests]
+    needs: [check-and-lint, adapter-tests, stable-controller-test]
 
     # Trigger this step only when a commit on any branch is tagged with a version number
     if: |

@@ -7,8 +7,12 @@ const vm = require('node:vm');
 describe('Blink archive calendar grouping', function () {
 	let dayKey;
 	let summarize;
+	let originalTimezone;
 
 	before(function () {
+		originalTimezone = process.env.TZ;
+		process.env.TZ = 'Europe/Berlin';
+
 		const data = JSON.parse(fs.readFileSync('lib/blink-video-url-server.json', 'utf8'));
 
 		const source = data.common.source;
@@ -35,6 +39,14 @@ describe('Blink archive calendar grouping', function () {
 
 		assert.equal(typeof dayKey, 'function');
 		assert.equal(typeof summarize, 'function');
+	});
+
+	after(function () {
+		if (originalTimezone === undefined) {
+			delete process.env.TZ;
+		} else {
+			process.env.TZ = originalTimezone;
+		}
 	});
 
 	it('groups UTC recordings by local calendar day', function () {
