@@ -24,40 +24,66 @@ This adapter is not affiliated with, maintained by, or endorsed by Blink or Amaz
 
 ## Getting started
 
-Install via the ioBroker Admin interface
------------------------------------------------------------------------------------------
-Fill out your credentials:
-<img width="2356" height="880" alt="image" src="https://github.com/user-attachments/assets/cdc22784-309f-4514-bfe4-abb93625958c" />
------------------------------------------------------------------------------------------
-<img width="2364" height="1044" alt="image" src="https://github.com/user-attachments/assets/fc9e9a79-f512-4675-b0f0-e6a998a91894" />
------------------------------------------------------------------------------------------
+Install the adapter using the standard ioBroker Admin interface.
 
+1. Install the Blink adapter and create an instance.
+2. Open the instance settings.
+3. Enter your Blink account credentials and verification PIN when required.
+4. Save the settings and start the instance.
+5. Check the adapter log and connection status.
+6. Optionally configure the camera dashboard under **Web access**.
+
+## System requirements
+
+- Node.js 22 or newer.
+- ioBroker JS-Controller 6.0.11 or newer.
+- ioBroker Admin 7.8.23 or newer.
+- A valid Blink account and access to Blink cloud services.
+- An ioBroker web instance on the same host for the integrated dashboard.
+
+Installation and adapter startup are tested on Linux, Windows and macOS
+with Node.js 22, 24 and 26. An additional integration test validates
+installation with JS-Controller 7.2.5 on Linux.
+
+The minimum versions are declared requirements. Not every compatible
+controller or Admin version has been individually tested.
+
+The ioBroker JavaScript adapter is no longer required for the native
+Blink WebExtension.
 
 ## Features
 
-- Connects to the Blink Cloud
-- Polls camera and sync module status
-- Supports manual snapshots with fresh JPEG verification
-- Stores live snapshots in ioBroker storage for VIS
-- Preserves confirmed snapshot capture timestamps
-- Extracts motion snapshots from downloaded MP4 recordings using ffmpeg
-- Supports optional motion photos in Telegram notifications
-- Downloads the latest available cloud video
-- Allows enabling or disabling motion detection
-- Supports battery warning states and notifications
-- Supports Smart Detection states for classified motion events (works only on paid cloud services)
-- Supports cloud recordings and local-storage clips from Sync Module 2 (USB) and Sync Module XR (microSD), including optimized manifest polling
-- The script requires ffmpeg installed and a lot resources if you have a lot cameras and is then only partially suitable for Raspberry Pis (min. 4GB — more is better)
-- initial release for live view with javascript for each camera - required javascript is installed automatically - except for the old XT2, because it uses a different video stream
-- Experimental native LiveView session (no JavaScript helper / ffmpeg required) via `commands.start_live` / `commands.stop_live`, see "Real LiveView session" below
-<img width="1388" height="414" alt="image" src="https://github.com/user-attachments/assets/f6446647-c3d5-4cc2-b7e7-1b2a3686424a" />
+- Connects to the Blink Cloud.
+- Polls camera and sync module status.
+- Supports fresh snapshots with JPEG verification.
+- Stores snapshot images in ioBroker storage for VIS.
+- Preserves confirmed snapshot capture timestamps.
+- Extracts motion snapshots from MP4 recordings using FFmpeg.
+- Supports optional Telegram motion photos.
+- Downloads cloud and supported local-storage recordings.
+- Supports Sync Module 2 USB and Sync Module XR microSD storage.
+- Supports motion detection controls and battery warnings.
+- Supports Smart Detection metadata when available.
+- Maintains ten video history slots per camera.
+- Supports optional video archiving and calendar navigation.
 
+### New in version 0.1.0
 
+- Native LiveView without an additional JavaScript helper.
+- Integrated camera dashboard through the ioBroker web adapter.
+- IMMI, RTSPS/HLS and Dunlin WebRTC streaming backends.
+- Camera previews, LiveView controls, history and archive navigation.
+- Protected HTTPS access and optional Trusted LAN access.
+- Integrated system diagnostics.
+- Improved multi-instance support.
+- Instance-specific directories, sessions and streaming ports.
+- Improved LiveView error handling and session cleanup.
+- Updated npm dependencies and extended compatibility tests.
 
 ## Blink Adapter: Datapoints
 
 Overview of all datapoints provided by the customized ioBroker adapter `blink.0`.
-Status: after refactoring for cloud history + local-storage fallback, plus the experimental native LiveView session added in v0.0.37/0.0.38.
+Documentation for version 0.1.0. Examples use `blink.0`; replace the instance number for additional instances.
 
 ## Conventions
 
@@ -65,7 +91,7 @@ Status: after refactoring for cloud history + local-storage fallback, plus the e
 - `<NetID>` — Network ID of the sync module / home network (e.g. `174553`).
 - `<N>` — slot index of the video history, **0 = newest** clip, **9 = oldest**.
 
-All MP4 and snapshot files are stored in the configured snapshot directory (default: `/opt/iobroker/iobroker-data/blink/`).
+MP4 and snapshot files use the configured instance snapshot directory. The legacy default path is preserved for `blink.0`.
 
 ---
 
@@ -74,7 +100,7 @@ All MP4 and snapshot files are stored in the configured snapshot directory (defa
 | Datapoint | Type | Description |
 |---|---|---|
 | `blink.0.info.connection` | boolean | `true` if the adapter has a valid session to the Blink cloud. |
-| `blink.0.info.account_id` | string | Blink account ID, used internally so the optional LiveView helper script can find the right account. |
+| `blink.0.info.account_id` | string | Blink account ID. |
 
 ---
 
@@ -90,7 +116,10 @@ Each camera gets its own channel `blink.0.cameras.<CamID>` with the following su
 | `info.network_id` | number | Network ID the camera belongs to. |
 | `info.serial` | string | Camera serial number. |
 | `info.type` | string | Camera model / Blink API type (`camera`, `owl`, `mini`, `doorbell`). |
-| `info.account_id` | string | Blink account ID, mirrored per camera for the LiveView helper script. |
+| `info.account_id` | string | Associated Blink account ID. |
+| `info.model` | string | Reported camera model. |
+| `info.product_type` | string | Reported Blink product type. |
+| `info.live_view_classification` | string | Adapter LiveView classification. |
 
 ### `status` – Current sensor state
 
@@ -143,20 +172,20 @@ Used to avoid repeated notifications.
 | `live.image_url` | string | Cache-busted URL of the live JPEG stored in ioBroker storage for VIS. |
 | `live.mime_type` | string | MIME type of the snapshot (e.g. `image/jpeg`). |
 | `live.timestamp` | string | Confirmed capture time of the fresh Blink thumbnail, when available; otherwise empty. |
-| `live.stream_active` | boolean | MJPEG live stream (web-grid helper) currently polled. |
-| `live.stream_url` | string | URL of the active MJPEG live stream (web-grid helper, TTL limited). |
-| `live.mode` | string | Mode of the experimental native LiveView session (e.g. `idle`, active mode name). |
+| `live.stream_active` | boolean | MJPEG snapshot stream is being polled. |
+| `live.stream_url` | string | MJPEG snapshot stream URL. |
+| `live.mode` | string | Current LiveView session mode. |
 | `live.active` | boolean | `true` while a native LiveView session (`commands.start_live`) is running. |
-| `live.url` | string | Playback URL of the current native LiveView session. |
+| `live.url` | string | Current playback URL; native HLS may use a relative WebExtension URL. |
 | `live.expires_at` | string | Expiry timestamp of the current native LiveView session (ISO). |
 | `live.last_error` | string | Last error from the native LiveView session, if any. |
 | `live.session_id` | string | ID of the current native LiveView session. |
 | `live.backend` | string | Backend used to serve the native LiveView session. |
-| `live.unsupported` | boolean | `true` if this camera model does not support the native LiveView session (e.g. older XT/XT2). In that case, `commands.start_live` has no effect. |
+| `live.unsupported` | boolean | LiveView classified as unsupported for this camera. |
 
 ### `video` – Current video
 
-The newest video for the camera. Cloud is preferred automatically; falls back to local storage (Sync Module 2 USB stick) if needed.
+The newest available video for the camera. Cloud and supported local-storage recordings are handled according to availability.
 
 | Datapoint | Type | Description |
 |---|---|---|
@@ -189,9 +218,9 @@ Set to `true` → action is executed, adapter automatically resets to `false`. (
 |---|---|---|
 | `commands.snapshot` | boolean | Request a new snapshot (stored as Base64 state). |
 | `commands.snapshot_file` | string | Read-only: absolute path of the last saved snapshot file, set automatically after each snapshot. |
-| `commands.fetch_video` | boolean | Download the latest video. Smart logic: cloud first, then local-storage fallback. |
-| `commands.live_request` | boolean | Open the MJPEG live stream (web-grid helper, TTL ~60 s). |
-| `commands.start_live` | boolean | Start an experimental native LiveView session (no JavaScript helper / ffmpeg required). Result appears under `live.url` / `live.mode` / `live.session_id`. |
+| `commands.fetch_video` | boolean | Download the latest available cloud or local-storage recording. |
+| `commands.live_request` | boolean | Request temporary MJPEG snapshot stream polling. |
+| `commands.start_live` | boolean | Start native LiveView using an available backend. Streaming dependencies may be required. |
 | `commands.stop_live` | boolean | Stop the native LiveView session started via `commands.start_live`. |
 | `commands.motion_detect` | boolean | Toggle motion detection on the camera (persistent switch, not self-resetting). |
 | `commands.clear_session` | boolean | Clear the auth session (in case of login problems). |
@@ -226,7 +255,9 @@ Each sync module gets its own channel `blink.0.sync.<NetID>`. **Note:** The stat
 
 ## File layout in the snapshot directory
 
-Default path: `/opt/iobroker/iobroker-data/blink/`
+Typical Linux default for `blink.0`: `/opt/iobroker/iobroker-data/blink/`.
+
+Additional instances use separate instance-specific directories.
 
 | File | Description |
 |---|---|
@@ -246,7 +277,7 @@ Archive settings are configured in the adapter admin UI:
 * `Enable video archive`: enables copying downloaded MP4 clips to the archive directory.
 * `Archive directory`: absolute path for archived MP4 files, for example `/opt/iobroker/iobroker-data/blink-archive`.
 * `Create camera subfolders`: creates one archive subfolder per camera.
-* `Maximum archive clips per camera in grid`: limits how many archived clips are shown per camera in the web grid.
+* `Maximum archive clips per camera in grid`: retained archive configuration setting. Calendar navigation is paginated.
 
 When the archive is enabled, the adapter also backfills existing local MP4 files from the current video state and video history into the archive. The camera grid shows archived clips under the `Archive` navigation button, sorted by clip timestamp and deduplicated by clip ID.
 
@@ -262,10 +293,7 @@ recordings. Open the **Archive** view of a camera to access its recordings.
 - Move between pages when a day contains many recordings.
 - Return to the calendar or to the current camera view.
 
-The calendar can browse the complete available archive. The setting
-`Maximum archive clips per camera in grid` continues to limit the
-recordings initially included in the camera overview; it does not
-restrict the calendar to that number of recordings.
+The native archive calendar supports paginated browsing of the available archive.
 
 Archived MP4 files use shorter names for newly stored recordings.
 An example is:
@@ -287,36 +315,13 @@ remain for diagnosis. Such files must not be deleted blindly.
 The archive directory can be located on mounted network storage,
 provided the ioBroker process has the necessary permissions.
 
-### Automatic grid updates (v0.0.45)
+### Legacy grid updates (up to v0.0.45)
 
-The Blink adapter automatically checks the installed video grid
-script when the adapter starts.
+Automatic installation and updates of the previous JavaScript-based
+video grid were features of older adapter versions.
 
-- Unmodified grid scripts supplied with adapter versions 0.0.42,
-  0.0.43 and 0.0.44 can be updated automatically.
-- The adapter verifies the script source using SHA-256 before
-  replacing an existing script.
-- Manually modified scripts are preserved and are not overwritten.
-- Scripts without a version marker are not overwritten.
-- The script's enabled state and existing settings are preserved.
-- Newly installed or updated scripts receive a source SHA-256
-  marker to protect future customizations.
-
-The grid script is managed through ioBroker's object database
-under `script.js.common.blink-video-url-server`.
-
-If automatic updating is skipped, check the Blink adapter log
-before replacing the script manually.
-
-**Important: Personal grid settings**
-
-If you manually replace or reinstall the video grid script,
-personal configuration values entered directly in its JavaScript
-source may need to be entered again afterwards. Back up your
-individual settings before manually replacing the script.
-
-Automatic updates preserve manually modified scripts by skipping
-their replacement. Existing adapter configuration is not reset.
+Version 0.1.0 uses the native WebExtension instead.
+See the upgrade instructions below.
 
 The following archive status states are created under `blink.0.archive`:
 
@@ -395,83 +400,202 @@ the limit.
 
 ## Notes
 
-- Battery-powered warnings are handled via the `battery.*` states.
-- Devices without a built-in battery, such as Mini/Owl/PanTilt-like devices, are excluded from battery warnings.
-- In that case, `battery.lastMessage` is set to `no built in battery`.
-- Live image states are updated when a snapshot is fetched or when live snapshots are enabled.
-- MJPEG stream states are only relevant if streaming is enabled in the adapter configuration.
-- The native LiveView session states (`live.mode`, `live.active`, `live.url`, …) are independent of the MJPEG web-grid helper; check `live.unsupported` before calling `commands.start_live` on older camera models.
-- Smart Detection states are updated when classified motion metadata is available from Blink Cloud.
-  
+- Battery warnings are handled through the `battery.*` states.
+- Cameras without built-in batteries are excluded from battery warnings.
+- MJPEG snapshot streams and native LiveView are separate mechanisms.
+- Native HLS requires a correctly configured WebExtension.
+- Smart Detection depends on the camera and Blink cloud service.
+- Streaming and video processing depend on local system components.
+- Resource requirements depend on camera count and concurrent streams.
 
-## Optional LiveView Web Grid
+## Linux streaming dependencies
 
-The adapter can optionally install and update a helper script for the LiveView web grid.
+Linux system packages are declared in `io-package.json` to support
+dependency installation by ioBroker.
 
-This helper script is created in the ioBroker JavaScript adapter namespace as:
-
-```text
-script.js.common.blink-video-url-server
-```
-
-This is intentional and only used for the optional web grid / LiveView helper functionality. Existing user scripts with the same object ID may be overwritten. If you maintain a customized version of this script, please create a backup before enabling or updating this feature.
-
-> **Note:** This web-grid helper is a separate feature from the native LiveView session described above (`commands.start_live` / `live.url`). The native session does not require the JavaScript adapter or `ffmpeg` and is the recommended starting point if you only need a single camera's live URL in VIS or another integration.
-
-### Requirements
-
-The LiveView web grid requires:
-
-* the ioBroker JavaScript adapter
-* `ffmpeg` installed on the host system and available in `PATH`
-* supported Blink cameras using the current IMMI/MCLV LiveView flow
-* network access from the ioBroker host to the Blink cloud services
-
-On Debian/Ubuntu systems, `ffmpeg` can usually be installed with:
+If required components remain missing, install them manually
+on Debian or Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install ffmpeg
+sudo apt install ffmpeg \
+  python3 \
+  python3-gi \
+  gir1.2-gstreamer-1.0 \
+  gir1.2-gst-plugins-base-1.0 \
+  gir1.2-gst-plugins-bad-1.0 \
+  gstreamer1.0-tools \
+  gstreamer1.0-plugins-base \
+  gstreamer1.0-plugins-good \
+  gstreamer1.0-plugins-bad \
+  gstreamer1.0-nice
 ```
 
-### Camera compatibility
+Automatic system package installation depends on the environment
+and its permissions.
 
-Not all Blink camera generations expose the same LiveView flow.
+Missing streaming components may limit LiveView or video processing.
+Basic camera functions are designed to operate independently of
+optional streaming features.
 
-Cameras using the current IMMI/MCLV LiveView flow can be converted to an HLS stream for the web grid. Older XT/XT2/LFR based cameras may not provide a usable stream through this method. In that case the adapter detects the unsupported LiveView state and disables the LiveView button for that camera instead of starting a broken stream. The same `live.unsupported` flag also applies to the native LiveView session (`commands.start_live`).
+For Docker installations, packages must be available inside
+the environment running the adapter.
 
-### Notes
+## System diagnostics
 
-The LiveView web grid is a convenience feature. The core adapter functions such as login, device discovery, motion states, battery states, thumbnails and video downloads do not require the JavaScript helper script or `ffmpeg`.
-The LiveView web grid helper is supported on Linux-based ioBroker installations only. It uses Linux paths and process commands such as `/opt/iobroker`, `/tmp`, `/usr/bin/node`, `nohup`, and `pkill`. The core adapter functionality remains platform-independent, but LiveView web grid features require a Linux host.
+Open the Blink instance settings and select **System diagnostics**.
+The adapter instance must be running.
 
+Diagnostics include:
+
+- Node.js and WebSocket support.
+- Python and PyGObject.
+- GStreamer and required streaming elements.
+- WebRTC, ICE / Nice and HLS sink.
+- FFmpeg and FFprobe.
+- HLS directory permissions.
+- Dunlin LiveView readiness.
+- Missing components and required Linux packages.
+
+Select **Check again** to refresh the diagnostics.
+
+## Integrated Blink camera dashboard
+
+Version 0.1.0 provides a native web interface through ioBroker web.
+
+The dashboard includes camera previews, available LiveView streams,
+video history, archive recordings and LiveView controls.
+
+### Configuration
+
+1. Install and configure the ioBroker web adapter.
+2. Open the Blink instance settings.
+3. Select **Web access**.
+4. Select a web instance running on the same host.
+5. Configure the security mode.
+6. Save the settings.
+
+Use the instance link in ioBroker Admin or open the dashboard
+through the selected web instance.
+
+Example for a correctly configured Trusted LAN connection:
+
+`http://192.168.1.10:8082/blink.0/`
+
+Additional instances use `/blink.1/`, `/blink.2/` and so on.
+
+An empty web instance selection disables the WebExtension.
+Wildcard assignments are not supported.
+
+### Protected mode (recommended)
+
+The default mode requires:
+
+- HTTPS enabled in the selected web instance.
+- Authentication enabled.
+- An authenticated administrator session.
+
+### Trusted LAN mode
+
+Trusted LAN allows access from a configured private IPv4 network
+without authentication.
+
+| Setting | Example |
+|---|---|
+| Web instance | web.0 |
+| Security mode | Trusted LAN |
+| LAN web address | 192.168.1.10:8082 |
+| Allowed IPv4 network | 192.168.1.0/24 |
+
+The selected web instance must use HTTP without authentication.
+The configured address and port must match that instance.
+
+**Warning:** HTTP is unencrypted. Devices in the permitted network
+can access recordings, live streams and controls without a login.
+
+Never expose Trusted LAN access to the public Internet.
+
+## LiveView and camera compatibility
+
+Native streaming backends include IMMI, RTSPS/HLS and Dunlin WebRTC.
+
+Backend selection depends on the available camera and session information.
+
+LiveView availability depends on camera model, firmware, Blink cloud
+responses and installed system components.
+
+Not all camera generations provide a compatible stream.
+
+Use `commands.start_live` and `commands.stop_live`.
+
+For troubleshooting, check:
+
+- `info.model`
+- `info.product_type`
+- `info.live_view_classification`
+- `live.active`
+- `live.backend`
+- `live.mode`
+- `live.unsupported`
+- `live.last_error`
+- `live.url`
+
+`HLS_PLAYBACK_ROUTE_UNAVAILABLE` indicates an unavailable or invalid
+HLS publication configuration.
+
+`UNPUBLISHED_CLOUD_SESSION_CLEANUP_INCOMPLETE` indicates that cleanup
+of an unpublished cloud session could not be confirmed.
+
+Unsupported LiveView does not necessarily mean that snapshots,
+camera status or video downloads are unavailable.
+
+## Upgrading from version 0.0.45 or earlier
+
+The native WebExtension replaces the previous JavaScript-based grid.
+
+The legacy script `script.js.common.blink-video-url-server`
+is no longer required for the new dashboard.
+
+It is no longer automatically installed or updated by the adapter.
+
+1. Back up your configuration and customized helper scripts.
+2. Install version 0.1.0 using ioBroker Admin when available.
+3. Configure the new WebExtension under **Web access**.
+4. Check **System diagnostics**.
+5. Verify the dashboard before disabling the old helper script.
+
+Do not delete customized scripts or archive recordings blindly.
+
+The legacy default snapshot and archive paths for `blink.0`
+are preserved. Existing archive filenames remain supported.
+
+Review existing VIS integrations and update legacy grid URLs
+where necessary.
+
+## Multiple Blink adapter instances
+
+Each instance uses separate session management, streaming processes,
+ports, data directory configuration and dashboard namespaces.
+
+The original default paths are preserved for `blink.0`.
+Additional instances use separate directories by default.
+
+| Instance | Streaming port | Internal HLS port |
+|---|---:|---:|
+| blink.0 | 8089 | 8090 |
+| blink.1 | 8091 | 8092 |
+| blink.2 | 8093 | 8094 |
+
+Set the corresponding port configuration to `0` for automatic assignment.
+
+The adapter checks conflicting accounts, directories and ports.
+
+Do not share writable data directories between instances.
+Internal HLS ports are not intended for public access.
 
 ## DISCLAIMER
 
 All product and company names or logos are trademarks™ or registered® trademarks of their respective holders. Use of them does not imply any affiliation with or endorsement by them or any associated subsidiaries! This personal project is maintained in spare time and has no business goal. Blink is a trademark of Amazon Technologies, Inc..
-
-## Native LiveView WebExtension (0.1.0)
-
-The native LiveView WebExtension requires an explicitly selected
-ioBroker web instance, for example `web.0`.
-
-- Protected mode requires HTTPS and authentication.
-- Trusted LAN mode requires a trusted private IPv4 subnet and
-  HTTP without authentication. The configured host and port must
-  match the selected web instance.
-- Do not expose Trusted LAN access to the public Internet.
-- Wildcard web instance assignments are not supported.
-- LiveView availability depends on the camera model and the
-  required local streaming dependencies.
-- Python, GStreamer, FFmpeg and FFprobe are checked at runtime.
-
-An empty web instance selection disables the WebExtension.
-
-The adapter can report `HLS_PLAYBACK_ROUTE_UNAVAILABLE` when
-the HLS publication configuration is invalid.
-
-If an unpublished cloud session cannot be confirmed as stopped,
-the adapter reports `UNPUBLISHED_CLOUD_SESSION_CLEANUP_INCOMPLETE`.
 
 ## Changelog
 
@@ -481,20 +605,27 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### 0.1.0 (2026-12-14)
+### 0.1.0 (2026-12-15)
 
-- Added native LiveView streaming backends, including IMMI,
-  RTSPS/HLS and Dunlin WebRTC.
-- Added a native ioBroker WebExtension with protected and
-  Trusted LAN access modes.
-- Improved multi-instance isolation, directory handling,
-  session management and streaming port conflict detection.
-- Improved LiveView error handling and session-specific cleanup.
-- Added runtime dependency diagnostics.
-- Improved JavaScript type checking, ESLint compliance and
-  JSDoc annotations.
-- Updated regression tests and validated the npm package
-  and official ioBroker adapter startup test.
+- Added native IMMI, RTSPS/HLS and Dunlin WebRTC backends.
+- Introduced the native ioBroker WebExtension.
+- Replaced automatic installation of the legacy JavaScript grid helper.
+- Added an integrated camera dashboard with history and archive navigation.
+- Added protected HTTPS and configurable Trusted LAN access.
+- Added runtime diagnostics and Linux system dependencies.
+- Added an Admin instance link to the dashboard.
+- Added model, product type and LiveView classification states.
+- Improved multi-instance isolation, directory handling and port allocation.
+- Improved session management, error handling and session cleanup.
+- Updated WebSocket and transitive npm dependencies to address
+  reported security vulnerabilities.
+- Improved TypeScript, ESLint and JSDoc compatibility.
+- Enabled JavaScript regression tests in GitHub CI.
+- Validated installation and startup on Linux, Windows and macOS
+  with Node.js 22, 24 and 26.
+- Added successful integration testing with JS-Controller 7.2.5.
+- Fixed timezone-dependent archive calendar tests.
+- Updated installation, migration and troubleshooting documentation.
 
 ### 0.0.45 (2026-11-29)
 
