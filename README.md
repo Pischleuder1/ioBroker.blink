@@ -71,6 +71,12 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.1.1
+
+- Optional iframe embedding in trusted local visualizations.
+- Explicit configuration of the permitted visualization origin.
+- Disabled by default; protected mode remains unchanged.
+
 ### New in version 0.1.0
 
 - Native LiveView without an additional JavaScript helper.
@@ -87,7 +93,7 @@ Blink WebExtension.
 ## Blink Adapter: Datapoints
 
 Overview of all datapoints provided by the customized ioBroker adapter `blink.0`.
-Documentation for version 0.1.0. Examples use `blink.0`; replace the instance number for additional instances.
+Documentation for version 0.1.1. Examples use `blink.0`; replace the instance number for additional instances.
 
 ## Conventions
 
@@ -535,6 +541,63 @@ Never expose Trusted LAN access to the public Internet.
 
 *Trusted LAN configuration (actual network settings redacted; see the example above).*
 
+### Embedding in local visualizations (v0.1.1)
+
+The integrated Blink dashboard can be embedded in local visualizations
+using an iframe, including VIS1, VIS2 and AURA where iframe embedding
+is supported.
+
+Cross-origin embedding is available exclusively as an optional
+extension of Trusted LAN mode and is disabled by default.
+
+To enable it:
+
+1. Configure and verify Trusted LAN mode.
+2. Enable **Allow embedding in local visualizations (iframe)**.
+3. Enter the exact HTTP origin of the trusted visualization.
+4. Save the adapter configuration.
+
+Example configuration:
+
+| Setting | Example |
+|---|---|
+| Blink dashboard | http://192.168.1.10:8082/blink.0/ |
+| Allowed IPv4 network | 192.168.1.0/24 |
+| Allow iframe embedding | Enabled |
+| Allowed visualization origin | http://192.168.1.20:8080 |
+
+Example HTML integration:
+
+```html
+<iframe
+    src="http://192.168.1.10:8082/blink.0/"
+    style="width: 100%; height: 800px; border: 0;"
+    title="Blink camera dashboard">
+</iframe>
+```
+
+The allowed visualization origin must use HTTP and a private IPv4
+address within the configured Trusted LAN network. Specify only the
+origin, not the full visualization page path.
+
+Wildcards, public IP addresses and hostnames are not supported.
+An HTTPS visualization embedding an HTTP dashboard may be blocked
+by browser mixed-content restrictions.
+
+Only trusted visualizations should be permitted because the embedded
+dashboard also provides camera controls.
+
+All ancestor frames must satisfy the dashboard's embedding policy.
+Visualizations should not suppress the referrer for cross-origin
+navigation where browsers send Fetch Metadata headers.
+
+The existing LAN restrictions, instance isolation, CORS restrictions
+and authorization checks for camera APIs remain in effect.
+Protected mode retains its original embedding restrictions.
+
+The Trusted LAN screenshot above shows the configuration before
+the optional iframe settings were introduced in version 0.1.1.
+
 ## LiveView and camera compatibility
 
 Native streaming backends include IMMI, RTSPS/HLS and Dunlin WebRTC.
@@ -579,7 +642,7 @@ is no longer required for the new dashboard.
 It is no longer automatically installed or updated by the adapter.
 
 1. Back up your configuration and customized helper scripts.
-2. Install version 0.1.0 using ioBroker Admin when available.
+2. Install version 0.1.0 or later using ioBroker Admin when available.
 3. Configure the new WebExtension under **Web access**.
 4. Check **System diagnostics**.
 5. Verify the dashboard before disabling the old helper script.
@@ -625,6 +688,14 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.1 (2026-12-16)
+
+- Added optional iframe embedding for trusted local visualizations.
+- Added explicit local visualization origin configuration.
+- Preserved existing security defaults and API access restrictions.
+- Added 31 automated iframe security regression tests.
+- Verified iframe behavior with Firefox ESR using isolated test servers.
+
 ### 0.1.0 (2026-12-15)
 
 - Added native IMMI, RTSPS/HLS and Dunlin WebRTC backends.

@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+          "0.1.1": {
+            "en": "Optional secure iframe embedding in trusted local visualizations.",
+            "de": "Optionale, abgesicherte iFrame-Einbettung in vertrauenswürdige lokale Visualisierungen.",
+            "ru": "Опциональное защищённое встраивание в доверенные локальные визуализации через iframe.",
+            "pt": "Incorporação opcional e protegida por iframe em visualizações locais confiáveis.",
+            "nl": "Optionele beveiligde iframe-insluiting in vertrouwde lokale visualisaties.",
+            "fr": "Intégration iframe facultative et sécurisée dans les visualisations locales de confiance.",
+            "it": "Integrazione iframe facoltativa e protetta nelle visualizzazioni locali attendibili.",
+            "es": "Integración iframe opcional y protegida en visualizaciones locales de confianza.",
+            "pl": "Opcjonalne zabezpieczone osadzanie iframe w zaufanych lokalnych wizualizacjach.",
+            "uk": "Необов'язкове захищене вбудовування iframe у довірені локальні візуалізації.",
+            "zh-cn": "支持在可信本地可视化界面中进行可选的安全 iframe 嵌入。"
+          },
           "0.1.0": {
             "en": "Native LiveView, improved security, multi-instance support and ioBroker compatibility.",
             "de": "Native LiveView, verbesserte Sicherheit, Mehrinstanzbetrieb und ioBroker-Kompatibilität.",
@@ -255,6 +268,8 @@
         "liveWebSecurityMode": "protected",
         "liveWebLanCidr": "",
         "liveWebLanHost": "",
+        "liveWebLanIframeEnabled": false,
+        "liveWebLanIframeOrigin": "",
         "streamPort": 0,
         "hlsPort": 0
     },

@@ -895,6 +895,77 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12
+                },
+                "liveWebLanIframeEnabled": {
+                    "type": "checkbox",
+                    "label": {
+                        "de": "Einbettung in lokale Visualisierungen (iFrame) erlauben",
+                        "en": "Allow embedding in local visualizations (iframe)",
+                        "es": "Permitir la integración en visualizaciones locales (iframe)",
+                        "fr": "Autoriser l'intégration dans les visualisations locales (iframe)",
+                        "it": "Consenti integrazione nelle visualizzazioni locali (iframe)",
+                        "nl": "Insluiting in lokale visualisaties toestaan (iframe)",
+                        "pl": "Zezwalaj na osadzanie w lokalnych wizualizacjach (iframe)",
+                        "pt": "Permitir incorporação em visualizações locais (iframe)",
+                        "ru": "Разрешить встраивание в локальные визуализации (iframe)",
+                        "uk": "Дозволити вбудовування в локальні візуалізації (iframe)",
+                        "zh-cn": "允许嵌入本地可视化界面（iframe）"
+                    },
+                    "default": false,
+                    "hidden": "data.liveWebSecurityMode !== 'trustedLan'",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "liveWebLanIframeOrigin": {
+                    "type": "text",
+                    "label": {
+                        "de": "Zulässige Visualisierungsadresse",
+                        "en": "Allowed visualization origin",
+                        "es": "Origen de visualización permitido",
+                        "fr": "Origine de visualisation autorisée",
+                        "it": "Origine di visualizzazione consentita",
+                        "nl": "Toegestane visualisatie-origin",
+                        "pl": "Dozwolone źródło wizualizacji",
+                        "pt": "Origem de visualização permitida",
+                        "ru": "Разрешённый адрес визуализации",
+                        "uk": "Дозволена адреса візуалізації",
+                        "zh-cn": "允许的可视化来源"
+                    },
+                    "default": "",
+                    "hidden": "data.liveWebSecurityMode !== 'trustedLan' || data.liveWebLanIframeEnabled !== true",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "web_lan_iframe_warning": {
+                    "type": "staticText",
+                    "text": {
+                        "de": "Nur vertrauenswürdige lokale Visualisierungen freigeben. HTTP-Adresse mit privater IPv4 und Port eingeben, z. B. http://192.168.1.20:8080. Die eingebettete Oberfläche enthält auch Kamerasteuerungen.",
+                        "en": "Allow only trusted local visualizations. Enter an HTTP origin with a private IPv4 address and port, e.g. http://192.168.1.20:8080. The embedded dashboard also includes camera controls.",
+                        "es": "Permita solo visualizaciones locales de confianza. Introduzca un origen HTTP con IPv4 privada y puerto. El panel incluye controles de cámara.",
+                        "fr": "Autorisez uniquement les visualisations locales de confiance. Saisissez une origine HTTP avec une IPv4 privée et un port. Le tableau de bord inclut des commandes de caméra.",
+                        "it": "Consenti solo visualizzazioni locali attendibili. Inserire un'origine HTTP con IPv4 privata e porta. Il pannello include i comandi delle telecamere.",
+                        "nl": "Sta alleen vertrouwde lokale visualisaties toe. Voer een HTTP-origin met een privé-IPv4-adres en poort in. Het dashboard bevat camerabediening.",
+                        "pl": "Zezwalaj tylko na zaufane lokalne wizualizacje. Wprowadź adres HTTP z prywatnym IPv4 i portem. Panel zawiera sterowanie kamerami.",
+                        "pt": "Permita apenas visualizações locais confiáveis. Introduza uma origem HTTP com IPv4 privado e porta. O painel inclui controlos de câmaras.",
+                        "ru": "Разрешайте только доверенные локальные визуализации. Укажите HTTP-адрес с частным IPv4 и портом. Панель содержит элементы управления камерами.",
+                        "uk": "Дозволяйте лише довірені локальні візуалізації. Вкажіть HTTP-адресу з приватною IPv4 та портом. Панель містить елементи керування камерами.",
+                        "zh-cn": "仅允许可信的本地可视化界面。输入包含私有 IPv4 地址和端口的 HTTP 来源。仪表板还包含摄像头控制功能。"
+                    },
+                    "hidden": "data.liveWebSecurityMode !== 'trustedLan' || data.liveWebLanIframeEnabled !== true",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },
