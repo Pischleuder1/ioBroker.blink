@@ -157,7 +157,13 @@ async function stopFixture(f, bridgeExitsEarly = false) {
     }
 }
 
-describe('IMMI stop lifecycle', () => {
+// Process-group termination and /proc/self/fd cleanup
+// are Linux-specific production features.
+const describeLinux = process.platform === 'linux'
+    ? describe
+    : describe.skip;
+
+describeLinux('IMMI stop lifecycle', () => {
     it('does not complete stop before the process has terminated', async () => {
         const f = fixture();
         try {
