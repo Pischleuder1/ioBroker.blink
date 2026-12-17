@@ -71,6 +71,13 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.1.2
+
+- Improved LiveView session continuity during concurrent polling.
+- Coordinated IMMI process termination and camera restarts.
+- Safe cleanup of generated HLS files after confirmed process termination.
+- Improved adapter shutdown, including automatic restarts after 2FA login.
+
 ### New in version 0.1.1
 
 - Optional iframe embedding in trusted local visualizations.
@@ -93,7 +100,7 @@ Blink WebExtension.
 ## Blink Adapter: Datapoints
 
 Overview of all datapoints provided by the customized ioBroker adapter `blink.0`.
-Documentation for version 0.1.1. Examples use `blink.0`; replace the instance number for additional instances.
+Documentation for version 0.1.2. Examples use `blink.0`; replace the instance number for additional instances.
 
 ## Conventions
 
@@ -688,6 +695,24 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.2 (2026-12-17)
+
+- Fixed false LiveView session invalidation during concurrent polling
+  when authentication remains unchanged.
+- Improved IMMI process termination by waiting for the worker and its
+  process group to stop before allowing reuse.
+- Coordinated concurrent IMMI stop requests.
+- Added safe cleanup of generated HLS files in verified camera
+  directories after confirmed process termination.
+- Preserved unrelated files and existing video archives.
+- Prevented late IMMI startup after a stop request or adapter shutdown.
+- Prevented further scheduled polling, snapshot timers and camera
+  synchronization after shutdown begins.
+- Improved handling of automatic adapter restarts after 2FA login.
+- Added 56 automated regression tests.
+- Verified process-group termination and HLS cleanup using isolated
+  Linux test workers.
+
 ### 0.1.1 (2026-12-16)
 
 - Added optional iframe embedding for trusted local visualizations.
