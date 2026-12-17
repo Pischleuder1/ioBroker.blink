@@ -50,6 +50,7 @@ class BlinkAdapter extends utils.Adapter {
 		this.camerasById = new Map();
 		this.syncById = new Map();
 		this.session = null;
+		this.liveSessionContinuity2512 = new WeakMap();
 		this.loginFailureCount = 0;
 		this.loginBlocked = false;
 		this.loginRateLimitUntil = 0;
@@ -101,8 +102,79 @@ class BlinkAdapter extends utils.Adapter {
 		);
 	}
 
+	// LiveView continuity is separate from the per-poll session object.
+	// Never reuse the object itself: its camera caches are poll-local.
+	liveAuthenticationMatches2512(first, second, email) {
+		if (
+			!first ||
+			!second ||
+			first.email !== email ||
+			typeof email !== 'string' ||
+			!email.trim() ||
+			!Number.isFinite(first.expiresAt) ||
+			first.expiresAt <= Date.now() ||
+			(first.refreshToken !== null && (typeof first.refreshToken !== 'string' || !first.refreshToken))
+		) {
+			return false;
+		}
+
+		const required = ['accessToken', 'apiHost', 'hardwareId'];
+
+		if (required.some(key => typeof first[key] !== 'string' || !first[key].trim())) {
+			return false;
+		}
+
+		const fields = [...required, 'email', 'refreshToken', 'expiresAt'];
+
+		return (
+			fields.every(key => first[key] === second[key]) &&
+			(first._accountId == null || second._accountId == null || first._accountId === second._accountId)
+		);
+	}
+
+	liveSessionMatches2512(expected, current, email) {
+		if (!expected || !current) {
+			return false;
+		}
+
+		if (expected === current) {
+			return true;
+		}
+
+		const identity = this.liveSessionContinuity2512.get(expected);
+
+		return (
+			identity !== undefined &&
+			this.liveSessionContinuity2512.get(current) === identity &&
+			this.liveAuthenticationMatches2512(expected, current, email)
+		);
+	}
+
 	async connectAndPollOnce(email, password, pin) {
-		this.session = await this.getBlinkSessionSafe(email, password, pin);
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
+		const previous = this.session;
+		const api = this.blinkApi2266;
+		const next = await this.getBlinkSessionSafe(email, password, pin);
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
+		const current = this.session;
+
+		if (
+			this.cfg?.email === email &&
+			this.blinkApi2266 === api &&
+			!this.isAdapterUnloading2414() &&
+			this.liveSessionMatches2512(previous, current, email) &&
+			this.liveAuthenticationMatches2512(current, next, email)
+		) {
+			const identity = this.liveSessionContinuity2512.get(current) || {};
+			this.liveSessionContinuity2512.set(current, identity);
+			this.liveSessionContinuity2512.set(next, identity);
+		}
+
+		this.session = next;
 		await this.pollOnce();
 		this.sessionAutoClearTried = false;
 	}
@@ -112,6 +184,9 @@ class BlinkAdapter extends utils.Adapter {
 			await this.connectAndPollOnce(email, password, pin);
 			return;
 		} catch (err) {
+			if (this.mjpegUnloading2290) {
+				throw err;
+			}
 			if (!this.isUnauthorizedSessionError(err) || this.sessionAutoClearTried) {
 				throw err;
 			}
@@ -225,6 +300,9 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async getBlinkSessionSafe(email, password, pin) {
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 		if (this.loginBlocked) {
 			throw new Error(
 				`Blink login was blocked after ${this.loginFailureCount} failed attempts. ` +
@@ -256,9 +334,15 @@ class BlinkAdapter extends utils.Adapter {
 
 		// INSTANCE_ACCOUNT_SESSION_CHECK_2303
 		await this.assertAccountAvailable2303(email);
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 
 		try {
 			const session = await this.blinkApi2266.getSession(email, password, pin);
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 			this.loginFailureCount = 0;
 			this.loginBlocked = false;
 			this.login2faRequired = false;
@@ -270,6 +354,9 @@ class BlinkAdapter extends utils.Adapter {
 
 			return session;
 		} catch (err) {
+			if (this.mjpegUnloading2290) {
+				throw err;
+			}
 			if (this.isLoginRateLimitError(err)) {
 				const waitMs = this.getLoginRateLimitWaitMs(err);
 				this.loginRateLimitUntil = Date.now() + waitMs;
@@ -581,6 +668,9 @@ class BlinkAdapter extends utils.Adapter {
 	 * @param {Map<string, object|null>|null} [manifestCacheBySyncId] - Gemeinsamer Manifest-Cache des Synchronisationslaufs.
 	 */
 	async getLocalStorageManifestCached(networkId, syncId, manifestCacheBySyncId = null) {
+		if (this.mjpegUnloading2290) {
+			return null;
+		}
 		if (!syncId) {
 			return null;
 		}
@@ -604,11 +694,17 @@ class BlinkAdapter extends utils.Adapter {
 				networkId,
 				syncId,
 			);
+			if (this.mjpegUnloading2290) {
+				return null;
+			}
 			if (manifestCacheBySyncId) {
 				manifestCacheBySyncId.set(key, manifest);
 			}
 			return manifest;
 		} catch (e) {
+			if (this.mjpegUnloading2290) {
+				return null;
+			}
 			if (this.isBlinkSystemBusyError(e)) {
 				this.markLocalStorageBusy(key, networkId, e);
 				if (manifestCacheBySyncId) {
@@ -1125,6 +1221,9 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async onReady() {
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		// Read-only runtime diagnostics.
 		if (!this.adminRuntimeHandler2216) {
 			this.adminRuntimeHandler2216 = require('./lib/admin-runtime-diagnostics').createRuntimeDiagnosticHandler(
@@ -1135,6 +1234,9 @@ class BlinkAdapter extends utils.Adapter {
 
 		// Non-blocking runtime dependency detection.
 		void this.refreshRuntimeDependencies2213().catch(() => {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			this.log.warn('Runtime dependency check could not be completed');
 		});
 
@@ -1163,11 +1265,17 @@ class BlinkAdapter extends utils.Adapter {
 
 			resourceConflicts2286 = await checkHostInstanceResources(this, instancePaths, utils, startupPorts2286);
 		} catch {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			this.log.error('Blink instance resource validation failed');
 
 			return;
 		}
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		if (resourceConflicts2286.length > 0) {
 			const conflict = resourceConflicts2286[0];
 
@@ -1209,6 +1317,9 @@ class BlinkAdapter extends utils.Adapter {
 				}),
 			]);
 
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			const accountConflicts2302 = checkInstanceAccountConflicts(this.namespace, email, accountView2302?.rows);
 
 			if (accountConflicts2302.length !== 0) {
@@ -1220,6 +1331,9 @@ class BlinkAdapter extends utils.Adapter {
 				return;
 			}
 		} catch {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			this.log.error('Blink account validation failed; cloud connection not started');
 
 			return;
@@ -1229,7 +1343,7 @@ class BlinkAdapter extends utils.Adapter {
 			}
 		}
 
-		if (this.mjpegUnloading2290 === true) {
+		if (this.isAdapterUnloading2414()) {
 			return;
 		}
 
@@ -1345,6 +1459,9 @@ class BlinkAdapter extends utils.Adapter {
 			}
 		}
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		this.cfg = {
 			email,
 			password,
@@ -1380,10 +1497,16 @@ class BlinkAdapter extends utils.Adapter {
 		try {
 			await this.ensureRootObjects();
 		} catch (e) {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			this.log.error(`Root object initialization failed: ${e?.message || e}`);
 			return;
 		}
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		if (!email || !password) {
 			this.log.error('Please enter email and password in the adapter configuration.');
 			return;
@@ -1396,6 +1519,9 @@ class BlinkAdapter extends utils.Adapter {
 		}
 
 		await this.updateArchiveAvailabilityState();
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 
 		await this.setObjectNotExistsAsync('info.connection', {
 			type: 'state',
@@ -1403,19 +1529,31 @@ class BlinkAdapter extends utils.Adapter {
 			native: {},
 		});
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		await this.setObjectNotExistsAsync('info.account_id', {
 			type: 'state',
 			common: { name: 'Blink Account ID', type: 'string', role: 'text', read: true, write: false },
 			native: {},
 		});
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		this.subscribeStates('cameras.*.commands.*');
 		this.subscribeStates('sync.*.commands.*');
 
 		try {
 			pin = this.cfg?.pin || '';
 			await this.connectAndPollWithSessionRecovery(email, password, pin, 'Initial connect/poll');
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			await this.archiveExistingVideoFiles();
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			if (cleanupOldSnapshots) {
 				this.cleanupSnapshots();
 			}
@@ -1424,15 +1562,27 @@ class BlinkAdapter extends utils.Adapter {
 				await this.startMjpegServer();
 			}
 		} catch (e) {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			this.log.error(`Initial connect/poll failed: ${e?.message || e}`);
 			this.setState('info.connection', false, true);
 		}
 
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		this.pollTimer = this.setInterval(async () => {
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			try {
 				pin = this.cfg?.pin || '';
 				await this.connectAndPollWithSessionRecovery(email, password, pin, 'Poll');
 			} catch (err) {
+				if (this.mjpegUnloading2290) {
+					return;
+				}
 				if (err?.code === 'LOGIN_RATE_LIMIT_ACTIVE' || err?.code === 'LOGIN_2FA_REQUIRED_ACTIVE') {
 					this.log.debug(err.message);
 					this.setState('info.connection', false, true);
@@ -1445,13 +1595,22 @@ class BlinkAdapter extends utils.Adapter {
 
 		if (liveSnapshotEnabled) {
 			const scheduleLiveSnapshots = () => {
+				if (this.mjpegUnloading2290) {
+					return;
+				}
 				this.liveTimer = this.setTimeout(async () => {
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					try {
 						await this.updateLiveSnapshots();
 					} catch (e) {
+						if (this.mjpegUnloading2290) {
+							return;
+						}
 						this.log.warn(`Live snapshot error: ${e?.message || e}`);
 					}
-					if (this.liveTimer) {
+					if (this.liveTimer && !this.mjpegUnloading2290) {
 						scheduleLiveSnapshots();
 					}
 				}, liveSnapshotIntervalSec * 1000);
@@ -1532,6 +1691,9 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async pollOnce() {
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 		await this.ensureRootObjects();
 
 		// INSTANCE_ACCOUNT_POLL_GUARD_2307_BEGIN
@@ -1539,7 +1701,7 @@ class BlinkAdapter extends utils.Adapter {
 		const session2307 = this.session;
 		const email2307 = this.cfg?.email;
 
-		if (!session2307 || this.mjpegUnloading2290 === true) {
+		if (!session2307 || this.isAdapterUnloading2414()) {
 			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
 		}
 
@@ -1581,6 +1743,9 @@ class BlinkAdapter extends utils.Adapter {
 		// INSTANCE_ACCOUNT_POLL_GUARD_2307_END
 
 		const { cameras, syncModules, accountId } = await this.blinkApi2266.getDevices(this.session);
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 
 		// Account ID in einen State schreiben, damit externe Helfer (z. B. das
 		// blink-video-url-server-Script) sie zuverlässig finden, auch wenn noch
@@ -1590,21 +1755,36 @@ class BlinkAdapter extends utils.Adapter {
 		}
 
 		for (const mod of syncModules) {
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 			const devId = this.sanitizeId(mod.id || mod.name);
 			const base = `sync.${devId}`;
 			this.syncById.set(devId, mod);
 
 			await this.ensureSyncObjects(base, mod);
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 			await this.setSyncStates(base, mod);
 		}
 
 		for (const cam of cameras) {
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 			const devId = this.sanitizeId(cam.id || cam.name);
 			const base = `cameras.${devId}`;
 			this.camerasById.set(devId, cam);
 
 			await this.ensureDeviceObjects(base, cam);
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 			await this.setCameraStates(base, cam, devId, accountId);
+			if (this.mjpegUnloading2290) {
+				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+			}
 
 			// Modellbasierte LiveView-Erkennung (deterministisch, aus der Blink-API):
 			// Native RTSPS allows explicit attempts for classic models.
@@ -1624,7 +1804,13 @@ class BlinkAdapter extends utils.Adapter {
 			}
 		}
 
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 		await this.syncLatestCloudVideos(cameras);
+		if (this.mjpegUnloading2290) {
+			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
+		}
 		this.setState('info.connection', true, true);
 
 		if (this.mjpegServer) {
@@ -2058,6 +2244,9 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async updateLiveSnapshots() {
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		const cfg = this.cfg;
 		if (!cfg || this.liveInProgress || !this.session) {
 			return;
@@ -2087,6 +2276,9 @@ class BlinkAdapter extends utils.Adapter {
 					cam.apiType,
 					snapshotInfo,
 				);
+				if (this.mjpegUnloading2290) {
+					return;
+				}
 				await this.setLiveStates(devId, file, snapshotInfo.capturedAt);
 				this.lastLiveSnapshotBusyInfoByDevId.delete(devId);
 				if (this.mjpegServer) {
@@ -2098,6 +2290,9 @@ class BlinkAdapter extends utils.Adapter {
 					}
 				}
 			} catch (e) {
+				if (this.mjpegUnloading2290) {
+					return;
+				}
 				const msg = String(e?.message || e);
 				if (msg.includes('HTTP 409') && msg.includes('System is busy')) {
 					const now = Date.now();
@@ -2115,6 +2310,9 @@ class BlinkAdapter extends utils.Adapter {
 				}
 			}
 
+			if (this.mjpegUnloading2290) {
+				return;
+			}
 			if (cfg.cleanupOldSnapshots) {
 				this.cleanupSnapshots();
 			}
@@ -3022,6 +3220,13 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async startImmiHls(devId, cam, live) {
+		const generation = this.liveStartGeneration.get(devId);
+		const current = () => !this.mjpegUnloading2290 && this.liveStartGeneration.get(devId) === generation;
+
+		if (!current()) {
+			throw new Error('IMMI_START_CANCELLED');
+		}
+
 		// HLS_PREFLIGHT_2325_startImmiHls_BEGIN
 		this.resolveImmiPlaybackUrl(devId);
 		// HLS_PREFLIGHT_2325_startImmiHls_END
@@ -3072,6 +3277,10 @@ class BlinkAdapter extends utils.Adapter {
 
 		await this.startHlsServer();
 
+		if (!current()) {
+			throw new Error('IMMI_START_CANCELLED');
+		}
+
 		// Entscheidend ist die tatsaechliche Socket-Bindung.
 		// Ein vorhandener Server kann vorher durch andere
 		// Streamingfunktionen gestartet worden sein.
@@ -3097,6 +3306,10 @@ class BlinkAdapter extends utils.Adapter {
 			serial,
 			timeoutMs: 30000,
 		});
+
+		if (!current()) {
+			throw new Error('IMMI_START_CANCELLED');
+		}
 
 		if (!result.ready) {
 			throw new Error(
@@ -3756,7 +3969,7 @@ class BlinkAdapter extends utils.Adapter {
 		const liveContextValid2310 = () =>
 			!!session2310 &&
 			!!api2310 &&
-			this.session === session2310 &&
+			this.liveSessionMatches2512(session2310, this.session, email2310) &&
 			this.cfg?.email === email2310 &&
 			this.blinkApi2266 === api2310 &&
 			!this.accountLiveCleanup2313 &&
@@ -4185,7 +4398,9 @@ class BlinkAdapter extends utils.Adapter {
 					});
 				}
 
-				this.immiLiveController?.stop(String(devId));
+				await this.immiLiveController?.stop(String(devId)).catch(() => {
+					this.log.warn('IMMI_CLEANUP_RETRY_FAILED');
+				});
 				this.liveSessions.delete(devId);
 			}
 
@@ -4248,7 +4463,7 @@ class BlinkAdapter extends utils.Adapter {
 
 		// IMMI-Prozessgruppe einschliesslich FFmpeg stoppen.
 		if (this.immiLiveController) {
-			this.immiLiveController.stop(String(devId));
+			await this.immiLiveController.stop(String(devId));
 		}
 
 		const proc = this.liveProcesses.get(devId);
@@ -5130,6 +5345,9 @@ class BlinkAdapter extends utils.Adapter {
 	}
 
 	async syncLatestCloudVideos(cameras) {
+		if (this.mjpegUnloading2290) {
+			return;
+		}
 		const cfg = this.cfg;
 		if (!cfg || this.videoSyncInProgress || !this.session) {
 			return;
@@ -5142,6 +5360,9 @@ class BlinkAdapter extends utils.Adapter {
 
 		try {
 			for (const cam of cameras) {
+				if (this.mjpegUnloading2290) {
+					return;
+				}
 				const devId = this.sanitizeId(cam.id || cam.name);
 
 				// Vorhandenes lokales Video einmalig als VIS-Bild bereitstellen.
@@ -5177,6 +5398,9 @@ class BlinkAdapter extends utils.Adapter {
 
 					// 1) Local Storage / USB-Stick zuerst.
 					const local = await this.getLatestLocalClipForCamera(cam, manifestCacheBySyncId);
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					if (local?.localClip) {
 						localClip = local.localClip;
 						localManifest = local.localManifest;
@@ -5203,6 +5427,9 @@ class BlinkAdapter extends utils.Adapter {
 								cam.id,
 							);
 						} catch (e) {
+							if (this.mjpegUnloading2290) {
+								return;
+							}
 							if (e?.code === 'NO_VIDEO') {
 								await this.setStateAsync(`cameras.${devId}.video.ready`, false, true);
 								await this.setStateAsync(
@@ -5215,6 +5442,9 @@ class BlinkAdapter extends utils.Adapter {
 							throw e;
 						}
 
+						if (this.mjpegUnloading2290) {
+							return;
+						}
 						if (!latest) {
 							await this.setStateAsync(`cameras.${devId}.video.ready`, false, true);
 							await this.setStateAsync(
@@ -5240,6 +5470,9 @@ class BlinkAdapter extends utils.Adapter {
 						latestTs = String(summary.created_at || '');
 					}
 
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					const tsState = await this.getStateAsync(`cameras.${devId}.video.timestamp`);
 					const fileState = await this.getStateAsync(`cameras.${devId}.video.file`);
 					const idState = await this.getStateAsync(`cameras.${devId}.video.id`);
@@ -5253,11 +5486,17 @@ class BlinkAdapter extends utils.Adapter {
 						(latestId && currentId && latestId === currentId) ||
 						(latestTs && currentTs && latestTs === currentTs);
 
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					if (isSameVideo && haveLocalFile) {
 						await this.setStateAsync(`cameras.${devId}.video.ready`, true, true);
 						await this.setStateAsync(`cameras.${devId}.video.lastError`, '', true);
 						await this.setStateAsync(`cameras.${devId}.video.size`, this.fileSize(currentFile), true);
 						await this.updateDetectionStates(devId, summary);
+						if (this.mjpegUnloading2290) {
+							return;
+						}
 
 						try {
 							await this.syncCameraHistory(cam, devId, localManifest, manifestCacheBySyncId);
@@ -5329,8 +5568,14 @@ class BlinkAdapter extends utils.Adapter {
 					}
 
 					await this.updateVideoStates(devId, res);
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					const motionSnapshot = await this.publishMotionSnapshotFromVideo(devId, res.file || file);
 
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					// Motion notification: Es wurde ein NEUES Video heruntergeladen
 					// (isSameVideo war false), das entspricht einer neuen Aufnahme/Bewegung.
 					try {
@@ -5339,6 +5584,9 @@ class BlinkAdapter extends utils.Adapter {
 						this.log.debug(`Motion notification skipped (${cam.name || devId}): ${e?.message || e}`);
 					}
 
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					// Galerie pflegen – Local-Storage zuerst, Cloud nur Fallback.
 					try {
 						await this.syncCameraHistory(cam, devId, localManifest, manifestCacheBySyncId);
@@ -5346,6 +5594,9 @@ class BlinkAdapter extends utils.Adapter {
 						this.log.debug(`History sync skipped (${cam.name || devId}): ${e?.message || e}`);
 					}
 				} catch (e) {
+					if (this.mjpegUnloading2290) {
+						return;
+					}
 					if (this.isBlinkSystemBusyError(e)) {
 						await this.markVideoBusy(devId, cam, e);
 						continue;
@@ -6201,12 +6452,7 @@ class BlinkAdapter extends utils.Adapter {
 	onUnload(cb) {
 		this.mjpegUnloading2290 = true;
 		try {
-			if (this.pollTimer) {
-				this.clearInterval(this.pollTimer);
-			}
-			if (this.liveTimer) {
-				this.clearTimeout(this.liveTimer);
-			}
+			this.stopLoginRelatedTimers();
 			if (this.mjpegStatusTimer) {
 				this.clearInterval(this.mjpegStatusTimer);
 				this.mjpegStatusTimer = null;
@@ -6239,15 +6485,17 @@ class BlinkAdapter extends utils.Adapter {
 				});
 
 			// Auch verwaltete IMMI-Prozessgruppen beenden.
-			if (this.immiProcessManager) {
-				this.immiProcessManager.stopAll();
-			}
+			const immiShutdown2514 = Promise.resolve()
+				.then(() => this.immiProcessManager?.stopAll())
+				.catch(() => {
+					this.log.warn('IMMI_SHUTDOWN_INCOMPLETE');
+				});
 
 			this.liveProcesses.clear();
 			this.liveSessions.clear();
 
 			const finish = () => {
-				Promise.all([rtspsShutdown2081, dunlinShutdown2191])
+				Promise.all([rtspsShutdown2081, dunlinShutdown2191, immiShutdown2514])
 					.then(() => this.stopHlsServer())
 					.catch(() => {})
 					.finally(() => cb());

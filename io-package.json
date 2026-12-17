@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+          "0.1.2": {
+            "en": "Improved LiveView session continuity, IMMI process termination, safe HLS cleanup and adapter shutdown.",
+            "de": "Verbesserte LiveView-Sitzungskontinuität, IMMI-Prozessbeendigung, sichere HLS-Bereinigung und stabileres Herunterfahren des Adapters.",
+            "ru": "Улучшены непрерывность сессий LiveView, завершение процессов IMMI, безопасная очистка HLS и остановка адаптера.",
+            "pt": "Melhorada a continuidade das sessões LiveView, a terminação de processos IMMI, a limpeza segura de HLS e o encerramento do adaptador.",
+            "nl": "Verbeterde LiveView-sessiecontinuïteit, beëindiging van IMMI-processen, veilige HLS-opruiming en afsluiting van de adapter.",
+            "fr": "Amélioration de la continuité des sessions LiveView, de l'arrêt des processus IMMI, du nettoyage sécurisé HLS et de l'arrêt de l'adaptateur.",
+            "it": "Migliorata la continuità delle sessioni LiveView, la terminazione dei processi IMMI, la pulizia sicura HLS e l'arresto dell'adattatore.",
+            "es": "Mejorada la continuidad de las sesiones LiveView, la finalización de procesos IMMI, la limpieza segura de HLS y el apagado del adaptador.",
+            "pl": "Ulepszono ciągłość sesji LiveView, zatrzymywanie procesów IMMI, bezpieczne czyszczenie HLS i zamykanie adaptera.",
+            "uk": "Покращено безперервність сесій LiveView, завершення процесів IMMI, безпечне очищення HLS та зупинення адаптера.",
+            "zh-cn": "改进实时视频会话连续性、IMMI 进程终止、HLS 文件安全清理及适配器关闭流程。"
+          },
           "0.1.1": {
             "en": "Optional secure iframe embedding in trusted local visualizations.",
             "de": "Optionale, abgesicherte iFrame-Einbettung in vertrauenswürdige lokale Visualisierungen.",
