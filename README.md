@@ -808,6 +808,15 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.1 (2026-12-19)
+
+- Fixed two-factor authentication continuity across adapter restarts.
+- Added encrypted storage for pending authentication contexts.
+- Prevented repeated PIN verification and concurrent authentication requests within one API client.
+- Added protection against stale PINs without a matching authentication context.
+- Preserved compatibility with existing protected session caches.
+- Updated semver dependencies in the development lockfile.
+
 ### 0.2.0 (2026-12-19)
 
 - Added native single-camera and camera-grid web components for ioBroker visualizations, verified in AURA 1.26.0.

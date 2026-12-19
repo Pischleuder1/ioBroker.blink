@@ -19,6 +19,8 @@ const execFileAsync = promisify(execFile);
 const { createBlinkApi } = require('./lib/blink-api');
 const { createInstanceDebugLogger } = require('./lib/instance-debug');
 const { createInstanceSessionCache } = require('./lib/instance-session-cache');
+const { createPendingLoginCache } = require('./lib/instance-pending-login-cache');
+const { createDatabaseAuthCache } = require('./lib/instance-database-auth-cache');
 const { MjpegServer } = require('./lib/mjpeg-server');
 
 class BlinkAdapter extends utils.Adapter {
@@ -193,7 +195,7 @@ class BlinkAdapter extends utils.Adapter {
 
 			this.sessionAutoClearTried = true;
 			this.session = null;
-			this.blinkApi2266.clearSession(email);
+			await this.blinkApi2266.clearSession(email);
 			this.log.warn(
 				`${context} failed with HTTP 401/code 101. Cached Blink session may be expired or invalid. ` +
 					'Clearing session cache once and retrying.',
@@ -1197,7 +1199,7 @@ class BlinkAdapter extends utils.Adapter {
 
 	// INSTANCE_HLS_DIRECTORY_2318_END
 
-	initializeBlinkApi2266(instancePaths, debugLogEnabled) {
+	async initializeBlinkApi2266(instancePaths, debugLogEnabled) {
 		let debugLogger;
 
 		try {
@@ -1206,17 +1208,37 @@ class BlinkAdapter extends utils.Adapter {
 			this.log.warn('Instance debug logger could not be initialized');
 		}
 
-		let sessionCache;
+		const systemConfig = await this.getForeignObjectAsync('system.config');
+		const secret = systemConfig?.native?.secret;
 
-		try {
+		if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 16) {
+			throw new Error('BLINK_AUTH_CACHE_SECRET_UNAVAILABLE');
+		}
+
+		let sessionCache;
+		let pendingLoginCache;
+
+		if (process.platform === 'linux') {
 			sessionCache = createInstanceSessionCache(instancePaths);
-		} catch {
-			this.log.warn('Instance session cache could not be initialized');
+
+			const pending = createPendingLoginCache(instancePaths, secret);
+
+			pendingLoginCache = {
+				load: pending.loadStrict,
+				save: pending.save,
+				clear: pending.clear,
+			};
+		} else {
+			const database = createDatabaseAuthCache(this, secret, this.config.password || '');
+
+			sessionCache = database.sessionCache;
+			pendingLoginCache = database.pendingLoginCache;
 		}
 
 		this.blinkApi2266 = createBlinkApi({
 			debugLogger,
 			sessionCache,
+			pendingLoginCache,
 		});
 	}
 
@@ -1365,7 +1387,16 @@ class BlinkAdapter extends utils.Adapter {
 
 		// INSTANCE_HLS_STARTUP_2318_END
 
-		this.initializeBlinkApi2266(instancePaths, debugLogEnabled);
+		try {
+			await this.initializeBlinkApi2266(instancePaths, debugLogEnabled);
+		} catch {
+			this.log.error('Secure Blink authentication cache could not be initialized. No login attempted.');
+			return;
+		}
+
+		if (this.isAdapterUnloading2414()) {
+			return;
+		}
 
 		const snapshotDir = instancePaths.snapshotDir;
 		const liveSnapshotEnabled = this.config.liveSnapshotEnabled !== false;
@@ -4553,7 +4584,7 @@ class BlinkAdapter extends utils.Adapter {
 				this.log.warn('Configuration unavailable.');
 				return;
 			}
-			this.blinkApi2266.clearSession(email);
+			await this.blinkApi2266.clearSession(email);
 			this.session = null;
 			this.sessionAutoClearTried = false;
 			this.log.info('Blink session cache cleared.');
