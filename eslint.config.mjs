@@ -19,6 +19,7 @@ export default [
 			'admin/blockly.js',
 			'**/adapter-config.d.ts',
 			'lib/vendor/hls.min.js',
+			'admin/webcomponents/blink-hls.js',
 			'widgets/**/*.js'
 		],
 	},

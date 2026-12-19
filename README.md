@@ -71,6 +71,14 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.2.0
+
+- Native single-camera and camera-grid web components for compatible ioBroker visualizations, tested in AURA 1.26.0.
+- Automatically updated stored camera previews, camera names, battery information, image timestamps and fullscreen image viewing.
+- Per-camera LiveView with explicit start and stop controls, video history playback and an archive calendar with pagination.
+- Optional, separately configurable local media and LiveView read access; disabled by default.
+- No iframe or additional Blink widget adapter is required for native integration. The standalone dashboard and its existing iframe option remain available.
+
 ### New in version 0.1.2
 
 - Improved LiveView session continuity during concurrent polling.
@@ -605,6 +613,111 @@ Protected mode retains its original embedding restrictions.
 The Trusted LAN screenshot above shows the configuration before
 the optional iframe settings were introduced in version 0.1.1.
 
+## Native Blink web components
+
+Version 0.2.0 includes two native ioBroker web components directly in the
+Blink adapter. They are tested with AURA 1.26.0 (web adapter 9.7.0 and
+Admin 8.3.15). Other visualizations must support the ioBroker web-component
+host interface, including its state and file access methods; compatibility
+with other hosts has not been individually verified. No iframe or separate
+Blink widget adapter is needed. The existing Blink dashboard remains available.
+
+### Available widgets
+
+| AURA widget | Component tag | Configuration |
+|---|---|---|
+| Blink camera / Blink Einzelkamera | `iob-blink-camera` | Select one camera device, e.g. `blink.0.cameras.<cameraId>` |
+| Blink camera grid / Blink Kamera-Grid | `iob-blink-grid` | Select a Blink instance, e.g. `blink.0`; maximum columns 1–6 (default 3) |
+
+Both widgets can show a stored camera image, the camera name, battery
+voltage when available and an optional image timestamp. The grid adapts
+to the available width. Use the symbol at the top right of a preview
+for fullscreen viewing where the browser supports it.
+
+The widgets subscribe to existing ioBroker states, select the newest
+valid stored live thumbnail or motion image, and can use a stored Base64
+JPEG as a fallback. They do not automatically request fresh snapshots,
+download new clips or start a camera stream when opened. An empty preview
+means no usable stored image is available or its read was unsuccessful.
+
+### Setting up AURA
+
+1. Install or update Blink to version 0.2.0 and select an existing Blink instance.
+2. Open the AURA visualization editor and add a web-component widget.
+   Select **Blink camera** or **Blink camera grid** from the available components.
+3. For the single camera, select the camera device. For the grid, select the Blink instance and the desired maximum number of columns.
+4. Optionally select **Show image timestamp**. Stored previews use the visualization's existing ioBroker state/file permissions.
+5. For **Videos**, **Archive** and **LiveView**, configure the media access described below and enter the **Blink web adapter origin for videos** in each widget. Save the visualization and return to viewing mode.
+
+If the components do not appear after an adapter update, reload the
+visualization (a full browser reload may be required). Widget discovery
+and loading are handled by the visualization host.
+
+### Local media and LiveView access in AURA
+
+The following example uses HTTP on one trusted local host, with separate
+ports for Blink's selected web adapter and AURA:
+
+| Setting | Example |
+|---|---|
+| AURA visualization origin | `http://192.168.1.10:8095` |
+| Blink web adapter origin | `http://192.168.1.10:8082` |
+| Existing Blink dashboard | `http://192.168.1.10:8082/blink.0/` |
+| Trusted LAN network | `192.168.1.0/24` |
+
+Use your actual addresses and ports. If the visualization runs on a
+separate host, enter its own exact HTTP origin. The origin is the scheme,
+address and port shown by the browser; it is not the full page URL,
+`/#/view/...` route or the dashboard path.
+
+1. In Blink instance settings under **Web access**, configure and verify the selected web instance and **Trusted LAN** mode as described above.
+2. Enable **Native widgets: allow access to stored videos** (*Native Widgets: Zugriff auf gespeicherte Videos erlauben*).
+3. Enter the exact **Allowed widget visualization origin** (*Zulässige Widget-Visualisierungsadresse*): in this example `http://192.168.1.10:8095`.
+4. Only if LiveView is required, additionally enable **Native widgets: allow LiveView** (*Native Widgets: LiveView erlauben*).
+5. Save the adapter settings. In each AURA widget, set **Blink web adapter origin for videos** (*Blink Web-Adapter-Adresse für Videos*) to `http://192.168.1.10:8082`. Do not append `/blink.0/`; the widget uses the selected camera or instance to construct its own path.
+6. Reload the visualization and test the media buttons in viewing mode.
+
+Native media access does not require the separate iframe setting. The two
+widget media permissions are disabled by default and do not change the
+existing protected mode. Cross-origin media access is restricted to the
+configured HTTP origin within the configured private IPv4 LAN; hostnames,
+public IP addresses, wildcard origins and arbitrary media paths are not
+supported for this Trusted LAN setup. An HTTPS page may block an HTTP
+media source because of browser mixed-content restrictions.
+
+**Security:** enable these options only in a genuinely trusted local
+network. Trusted LAN uses unencrypted HTTP without authentication;
+any device permitted by the network policy may access the exposed
+Blink dashboard and camera functions. The allowed widget origin restricts
+browser cross-origin media requests, but is not a substitute for
+network isolation or authentication. Never forward these ports to the
+Internet or expose them through a public reverse proxy. The optional
+widget access is read-only at the HTTP API; it does not grant additional
+camera-control permissions. Start and stop are written through the
+visualization's existing ioBroker socket and state permissions.
+
+### Using the widgets
+
+- **LiveView:** open the live dialog, then explicitly press **LiveView starten** to start a supported camera. The player uses bundled HLS.js where supported and native HLS as a fallback. It can also show an already active stream. Allow time for the camera to establish the connection. Press **LiveView stoppen** to end the stream; closing the dialog only stops viewing. The adapter's existing session timeout still applies. No camera starts automatically and no start command is automatically repeated.
+- **Videos:** browse and play the existing video-history recordings of the selected camera (up to ten slots). This does not fetch another clip from Blink Cloud.
+- **Archive:** browse recorded days in the calendar, select a day and play archived MP4 clips. Large days are paginated. Enable the adapter's optional video archive and ensure its directory is readable by ioBroker first.
+- **Fullscreen:** enlarge the currently visible stored image using the overlay symbol. The stored preview remains distinct from an active live stream.
+
+LiveView depends on camera compatibility, the adapter's streaming
+configuration, the existing Linux streaming dependencies where needed,
+and browser HLS/Media Source support. It is not available for every camera.
+See [LiveView and camera compatibility](#liveview-and-camera-compatibility).
+Live playback starts muted to accommodate browser autoplay policies;
+use the video's own controls to enable audio where available.
+
+### Troubleshooting
+
+- **No image:** check that the camera has a stored image and the visualization has permission to read the corresponding states and files. Wait for the first image and reload after updating the adapter.
+- **Media access not available:** verify the widget's web adapter origin, the exact allowed visualization origin, the relevant Blink media permissions and the Trusted LAN network. Keep the optional archive enabled only if it is needed and configured.
+- **LiveView not available:** confirm that LiveView works for this camera in the Blink dashboard, that the additional widget LiveView permission is enabled and that the visualization user can write the camera's `commands.start_live` and `commands.stop_live` states.
+- **Connection interrupted or playback failure:** ensure the browser is online (including developer-tools network settings), allow the camera to finish starting, and check the displayed playback error code. Temporary status errors may be retried, but camera commands are not repeated. The original dashboard can be used to stop a running stream if the widget cannot do so.
+- **Slow archive access:** large archives and mounted network storage can increase calendar and clip-list loading time; the widget permits a longer timeout for archive queries than for video history.
+
 ## LiveView and camera compatibility
 
 Native streaming backends include IMMI, RTSPS/HLS and Dunlin WebRTC.
@@ -695,6 +808,17 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.0 (2026-12-19)
+
+- Added native single-camera and camera-grid web components for ioBroker visualizations, verified in AURA 1.26.0.
+- Added responsive grid columns, automatic stored-image updates, timestamps, battery information and fullscreen image viewing.
+- Added camera-specific LiveView with explicit start and stop, video-history playback, and archive calendar with paginated recordings.
+- Added opt-in, exact-origin read-only access to local video history, archive and active LiveView media in Trusted LAN mode; widget media and LiveView access are disabled by default.
+- Kept the visualization's existing ioBroker state permissions for LiveView commands and retained the protected dashboard, iframe option and existing streaming backends.
+- Improved initial image loading and HLS player initialization, bounded read-only status polling after transient connection errors, and playback diagnostics.
+- Extended automated widget, media-access and security regression coverage; verified native widget playback and archive access in AURA.
+- Preserved existing camera polling, snapshot processing, video storage, archive formats and adapter dependencies.
+
 ### 0.1.2 (2026-12-17)
 
 - Fixed false LiveView session invalidation during concurrent polling
