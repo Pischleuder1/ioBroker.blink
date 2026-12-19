@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.1.2",
+        "version": "0.2.0",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+          "0.2.0": {
+            "en": "Native Blink camera and grid widgets with LiveView, video history, archive calendar and optional local media access; tested in AURA.",
+            "de": "Native Blink-Einzelkamera- und Grid-Widgets mit LiveView, Video-Historie, Archivkalender und optionaler lokaler Medienfreigabe; in AURA getestet.",
+            "ru": "Нативные виджеты Blink для одной камеры и сетки с LiveView, историей видео, календарём архива и дополнительным локальным доступом к медиа; проверено в AURA.",
+            "pt": "Widgets nativos Blink para uma câmara e grelha, com LiveView, histórico de vídeos, calendário de arquivo e acesso local opcional aos conteúdos; testados no AURA.",
+            "nl": "Native Blink-widgets voor één camera en een raster, met LiveView, videogeschiedenis, archiefkalender en optionele lokale mediatoegang; getest in AURA.",
+            "fr": "Widgets Blink natifs pour une caméra et une grille, avec LiveView, historique vidéo, calendrier des archives et accès local facultatif aux médias ; testés dans AURA.",
+            "it": "Widget Blink nativi per singola videocamera e griglia con LiveView, cronologia video, calendario archivio e accesso locale opzionale ai contenuti; testati in AURA.",
+            "es": "Widgets nativos Blink de cámara individual y cuadrícula con LiveView, historial de vídeos, calendario de archivo y acceso local opcional a medios; probados en AURA.",
+            "pl": "Natywne widżety Blink dla pojedynczej kamery i siatki z LiveView, historią wideo, kalendarzem archiwum i opcjonalnym lokalnym dostępem do multimediów; przetestowane w AURA.",
+            "uk": "Нативні віджети Blink для окремої камери та сітки з LiveView, історією відео, календарем архіву й додатковим локальним доступом до медіа; перевірено в AURA.",
+            "zh-cn": "原生 Blink 单摄像头和网格小组件，支持实时画面、视频历史、归档日历和可选的本地媒体访问；已在 AURA 中测试。"
+          },
           "0.1.2": {
             "en": "Improved LiveView session continuity, IMMI process termination, safe HLS cleanup and adapter shutdown.",
             "de": "Verbesserte LiveView-Sitzungskontinuität, IMMI-Prozessbeendigung, sichere HLS-Bereinigung und stabileres Herunterfahren des Adapters.",
@@ -122,19 +135,6 @@
             "pl": "Ulepszono archiwizację nagrań z lokalnymi znacznikami czasu i obsługą czasu letniego. Dodano wykrywanie duplikatów SHA-256, bezpieczne nazwy plików, ochronę pobierania i czyszczenie plików tymczasowych. Poprawiono liczenie nowych nagrań.",
             "uk": "Покращено архівування відео з локальними часовими мітками та врахуванням літнього часу. Додано виявлення дублікатів SHA-256, захист від конфліктів назв файлів, безпечніше завантаження й очищення тимчасових файлів. Виправлено підрахунок нових відео.",
             "zh-cn": "改进视频归档，使用包含夏令时偏移的本地时间戳。新增 SHA-256 重复检测、文件名冲突保护、更安全的归档下载及临时文件清理。修复新归档视频数量统计。"
-          },
-          "0.0.42": {
-            "en": "Fixed outdated cloud video history and latest-video retrieval using the Blink v4 media API (issue #65). Improved pagination, metadata handling and download security. Preserved local-storage fallback.",
-            "de": "Veraltete Cloud-Video-History und Abfrage des neuesten Videos durch Umstellung auf die Blink-v4-Medien-API behoben (Issue #65). Paginierung, Metadaten und Download-Sicherheit verbessert. Lokaler Speicher-Fallback bleibt erhalten.",
-            "ru": "Исправлено получение истории облачных видео и последней записи через Blink Media API v4 (issue #65). Улучшены пагинация, обработка метаданных и безопасность загрузок. Сохранён локальный резервный режим.",
-            "pt": "Corrigida a obtenção do histórico de vídeos na nuvem e do vídeo mais recente através da API Blink v4 (issue #65). Melhoradas a paginação, a gestão de metadados e a segurança dos downloads. Mantida a alternativa de armazenamento local.",
-            "nl": "Verouderde cloudvideogeschiedenis en ophalen van de nieuwste video hersteld met de Blink v4-media-API (issue #65). Paginering, metadataverwerking en downloadbeveiliging verbeterd. Terugval op lokale opslag blijft beschikbaar.",
-            "fr": "Correction de l'historique des vidéos cloud et de la récupération de la dernière vidéo grâce à l'API média Blink v4 (issue #65). Amélioration de la pagination, des métadonnées et de la sécurité des téléchargements. Repli sur le stockage local conservé.",
-            "it": "Corretti lo storico dei video cloud e il recupero dell'ultimo video tramite l'API multimediale Blink v4 (issue #65). Migliorate paginazione, gestione dei metadati e sicurezza dei download. Mantenuto il fallback alla memoria locale.",
-            "es": "Corregidos el historial de vídeos en la nube y la recuperación del vídeo más reciente mediante la API multimedia Blink v4 (issue #65). Mejoradas la paginación, la gestión de metadatos y la seguridad de las descargas. Se mantiene el respaldo local.",
-            "pl": "Naprawiono historię nagrań w chmurze i pobieranie najnowszego filmu przy użyciu API Blink Media v4 (issue #65). Ulepszono stronicowanie, obsługę metadanych i bezpieczeństwo pobierania. Zachowano dostęp do pamięci lokalnej.",
-            "uk": "Виправлено історію хмарних відео та отримання найновішого запису через Blink Media API v4 (issue #65). Покращено пагінацію, обробку метаданих і безпеку завантаження. Збережено резервний доступ до локального сховища.",
-            "zh-cn": "使用 Blink v4 媒体 API 修复云端视频历史记录和最新视频获取问题（issue #65）。改进分页、元数据处理和下载安全性。保留本地存储回退功能。"
           }
         },
         "titleLang": {
@@ -201,6 +201,10 @@
             }
         ],
         "webExtension": "lib/blink-web-extension.js",
+        "webComponents": [
+            "webcomponents/blink-camera.json",
+            "webcomponents/blink-grid.json"
+        ],
         "osDependencies": {
             "linux": [
                 "ffmpeg",
@@ -257,6 +261,9 @@
         "liveWebLanHost": "",
         "liveWebLanIframeEnabled": false,
         "liveWebLanIframeOrigin": "",
+        "liveWebLanWidgetMediaEnabled": false,
+        "liveWebLanWidgetMediaOrigin": "",
+        "liveWebLanWidgetLiveEnabled": false,
         "streamPort": 0,
         "hlsPort": 0
     },

@@ -1,0 +1,59 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
+    "manifestVersion": 1,
+    "tag": "iob-blink-grid",
+    "name": {
+        "en": "Blink camera grid",
+        "de": "Blink Kamera-Grid"
+    },
+    "description": {
+        "en": "Blink camera grid with previews, LiveView, video history and archive",
+        "de": "Blink-Kamera-Grid mit Vorschaubildern, LiveView, Video-Historie und Archiv"
+    },
+    "module": "blink-widgets.js",
+    "size": {
+        "width": 660,
+        "height": 480
+    },
+    "settings": {
+        "type": "panel",
+        "items": {
+            "instance": {
+                "type": "instance",
+                "adapter": "blink",
+                "label": {
+                    "en": "Blink instance",
+                    "de": "Blink-Instanz"
+                },
+                "default": "blink.0"
+            },
+            "columns": {
+                "type": "number",
+                "label": {
+                    "en": "Maximum columns",
+                    "de": "Maximale Spaltenzahl"
+                },
+                "min": 1,
+                "max": 6,
+                "step": 1,
+                "default": 3
+            },
+            "showTimestamp": {
+                "type": "checkbox",
+                "label": {
+                    "en": "Show image timestamp",
+                    "de": "Bildzeit anzeigen"
+                },
+                "default": true
+            },
+            "mediaBaseUrl": {
+                "type": "text",
+                "label": {
+                    "en": "Blink web adapter origin for videos",
+                    "de": "Blink Web-Adapter-Adresse für Videos"
+                },
+                "default": ""
+            }
+        }
+    }
+}

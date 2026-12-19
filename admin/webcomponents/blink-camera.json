@@ -1,0 +1,49 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ioBroker/web-components/main/schemas/manifest.json",
+    "manifestVersion": 1,
+    "tag": "iob-blink-camera",
+    "name": {
+        "en": "Blink camera",
+        "de": "Blink Einzelkamera"
+    },
+    "description": {
+        "en": "Blink camera preview, LiveView, video history and archive",
+        "de": "Blink-Kamerabild, LiveView, Video-Historie und Archiv"
+    },
+    "module": "blink-widgets.js",
+    "size": {
+        "width": 360,
+        "height": 270
+    },
+    "settings": {
+        "type": "panel",
+        "items": {
+            "camera": {
+                "type": "objectId",
+                "types": "device",
+                "root": "blink",
+                "label": {
+                    "en": "Blink camera",
+                    "de": "Blink-Kamera"
+                },
+                "default": ""
+            },
+            "showTimestamp": {
+                "type": "checkbox",
+                "label": {
+                    "en": "Show image timestamp",
+                    "de": "Bildzeit anzeigen"
+                },
+                "default": true
+            },
+            "mediaBaseUrl": {
+                "type": "text",
+                "label": {
+                    "en": "Blink web adapter origin for videos",
+                    "de": "Blink Web-Adapter-Adresse für Videos"
+                },
+                "default": ""
+            }
+        }
+    }
+}

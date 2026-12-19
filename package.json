@@ -1,6 +1,6 @@
 {
     "name": "iobroker.blink",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "description": "adapter for amazon blink system and ioBroker",
     "author": {
         "name": "Pischleuder1",
@@ -48,6 +48,7 @@
         "README.md",
         "admin/blink.png",
         "admin/i18n",
+        "admin/webcomponents",
         "admin/jsonConfig.json",
         "certs/blink-relay-ca.pem",
         "certs/debian-system-ca.pem",
