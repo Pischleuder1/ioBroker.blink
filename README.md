@@ -71,6 +71,14 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.2.1
+
+- Improved two-factor authentication (2FA) across adapter restarts.
+- Fixed repeated SMS verification requests during the login process.
+- Added encrypted storage for pending authentication contexts.
+- Added protection against stale PINs and repeated verification attempts.
+- Preserved compatibility with existing protected session caches.
+
 ### New in version 0.2.0
 
 - Native single-camera and camera-grid web components for compatible ioBroker visualizations, tested in AURA 1.26.0.
