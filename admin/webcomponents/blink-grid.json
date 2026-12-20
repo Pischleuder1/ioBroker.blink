@@ -38,6 +38,17 @@
                 "step": 1,
                 "default": 3
             },
+            "maxHeight": {
+                "type": "number",
+                "label": {
+                    "en": "Maximum grid height (px, 0 = automatic)",
+                    "de": "Maximale Grid-Höhe (px, 0 = automatisch)"
+                },
+                "min": 0,
+                "max": 4000,
+                "step": 50,
+                "default": 0
+            },
             "showTimestamp": {
                 "type": "checkbox",
                 "label": {

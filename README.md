@@ -71,6 +71,14 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.2.2
+
+- Configurable maximum camera-grid height with vertical scrolling.
+- Alphabetical camera-name sorting with natural numeric ordering, for example Camera 2 before Camera 10.
+- Improved snapshot compatibility through an alternative same-origin file path when the default webfs path returns HTTP 404.
+- Tested the grid with up to 64 simulated cameras in AURA, including scrolling and image retrieval.
+- Existing widget configurations remain compatible.
+
 ### New in version 0.2.1
 
 - Improved two-factor authentication (2FA) across adapter restarts.
@@ -704,6 +712,20 @@ widget access is read-only at the HTTP API; it does not grant additional
 camera-control permissions. Start and stop are written through the
 visualization's existing ioBroker socket and state permissions.
 
+### Camera grid settings (v0.2.2)
+
+The camera grid supports a configurable maximum height in pixels.
+A value of `0` retains the previous automatic height behavior.
+For large installations, set a limit such as `600` or `800` pixels
+to enable vertical scrolling within the available grid height.
+
+Camera cards are automatically sorted by their displayed names,
+including natural numeric ordering.
+
+The grid displays up to 64 cameras. Stored previews can be loaded
+through the visualization's socket file transport or supported
+same-origin HTTP file paths.
+
 ### Using the widgets
 
 - **LiveView:** open the live dialog, then explicitly press **LiveView starten** to start a supported camera. The player uses bundled HLS.js where supported and native HLS as a fallback. It can also show an already active stream. Allow time for the camera to establish the connection. Press **LiveView stoppen** to end the stream; closing the dialog only stops viewing. The adapter's existing session timeout still applies. No camera starts automatically and no start command is automatically repeated.
@@ -816,6 +838,17 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.2 (2026-12-20)
+
+- Added an optional maximum height for the native camera grid.
+- Added natural camera-name sorting, including numeric names and name changes.
+- Preserved existing camera cards and subscriptions during sorting.
+- Added a direct same-origin snapshot path fallback after HTTP 404 from webfs.
+- Retained JPEG validation, image size limits, redirect protection and authorization safeguards.
+- Preserved the existing socket file transport and widget settings.
+- Added 35 automated regression tests.
+- Verified scrolling and sorting with 64 simulated cameras in AURA and snapshot fallback behavior in a simulated 35-camera installation.
+
 ### 0.2.1 (2026-12-19)
 
 - Fixed two-factor authentication continuity across adapter restarts.
