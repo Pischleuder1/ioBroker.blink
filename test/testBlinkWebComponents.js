@@ -37,6 +37,26 @@ function fixture(fetchImage,timers,options) {
             this.pauses = 0;
         }
         append(...children) { this.children.push(...children); }
+
+        insertBefore(child, reference) {
+            if (child === reference) return child;
+
+            const previous = this.children.indexOf(child);
+
+            if (previous !== -1) {
+                this.children.splice(previous, 1);
+            }
+
+            if (reference === null) {
+                this.children.push(child);
+            } else {
+                const index = this.children.indexOf(reference);
+                assert.ok(index !== -1);
+                this.children.splice(index, 0, child);
+            }
+
+            return child;
+        }
         replaceChildren(...children) { this.children = children; }
         removeAttribute(name) { if (name === 'src') this.src = ''; }
         attachShadow() { return new Element(); }
@@ -1147,5 +1167,550 @@ describe('Native Blink web components', () => {
         assert.equal(f.writes.length,0);
     });
 
+
+});
+
+
+describe('Blink grid maximum height', () => {
+
+    const cases = [
+        ['missing setting', undefined, ''],
+        ['automatic height', 0, ''],
+        ['configured height', 600, '600px'],
+        ['numeric string', '800', '800px'],
+        ['negative height', -500, ''],
+        ['maximum height', 4000, '4000px'],
+        ['excessive height', 99999, '4000px'],
+        ['invalid text', 'invalid', ''],
+        ['non-finite height', Infinity, ''],
+        ['fractional height', 600.9, '600px'],
+    ];
+
+    for (const [name, value, expected] of cases) {
+        it('handles ' + name, async () => {
+            const f = fixture();
+            const widget = f.widget('iob-blink-grid');
+
+            widget.socket = f.socket;
+            widget.settings = {
+                instance: 'blink.0',
+                maxHeight: value
+            };
+
+            await tick();
+
+            assert.equal(widget.layout.style.maxHeight, expected);
+            assert.equal(widget.context.cards.size, 2);
+            assert.equal(widget.context.ids.length, 12);
+        });
+    }
+
+    it('updates and removes the configured height', async () => {
+        const f = fixture();
+        const widget = f.widget('iob-blink-grid');
+
+        widget.socket = f.socket;
+        widget.settings = {
+            instance: 'blink.0',
+            maxHeight: 600
+        };
+
+        await tick();
+
+        assert.equal(widget.layout.style.maxHeight, '600px');
+
+        widget.settings = {
+            instance: 'blink.0',
+            maxHeight: 1000
+        };
+
+        await tick();
+
+        assert.equal(widget.layout.style.maxHeight, '1000px');
+
+        widget.settings = {
+            instance: 'blink.0',
+            maxHeight: 0
+        };
+
+        await tick();
+
+        assert.equal(widget.layout.style.maxHeight, '');
+        assert.equal(widget.context.cards.size, 2);
+        assert.equal(f.subscriptions.length, 3);
+        assert.equal(f.unsubscribes.length, 2);
+    });
+
+    it('does not constrain a single-camera widget', async () => {
+        const f = fixture();
+        const widget = f.widget('iob-blink-camera');
+
+        widget.socket = f.socket;
+        widget.settings = {
+            camera: A,
+            maxHeight: 600
+        };
+
+        await tick();
+
+        assert.equal(widget.layout.style.maxHeight, '');
+        assert.equal(widget.context.cards.size, 1);
+    });
+
+    it('preserves automatic height as the manifest default', () => {
+        const manifest = JSON.parse(fs.readFileSync(
+            path.join(__dirname, '../admin/webcomponents/blink-grid.json'),
+            'utf8'
+        ));
+
+        const setting = manifest.settings.items.maxHeight;
+
+        assert.equal(setting.type, 'number');
+        assert.equal(setting.default, 0);
+        assert.equal(setting.min, 0);
+        assert.equal(setting.max, 4000);
+    });
+
+});
+
+
+describe('Blink grid camera name ordering', () => {
+
+    function orderedIds(widget) {
+        const byElement = new Map(
+            Array.from(widget.context.cards, ([id, card]) => [
+                card.element,
+                id
+            ])
+        );
+
+        return Array.from(widget.layout.children)
+            .filter(element => byElement.has(element))
+            .map(element => byElement.get(element));
+    }
+
+    async function createGrid(f, socket = f.socket) {
+        const widget = f.widget('iob-blink-grid');
+
+        widget.socket = socket;
+        widget.settings = {
+            instance: 'blink.0',
+            columns: 5,
+            maxHeight: 600
+        };
+
+        await tick();
+
+        return widget;
+    }
+
+    it('sorts camera names alphabetically including umlauts', async () => {
+        const f = fixture();
+
+        f.states[A + '.info.name'] = { val: 'Zufahrt' };
+        f.states[B + '.info.name'] = { val: '\u00c4pfel' };
+
+        const widget = await createGrid(f);
+
+        assert.deepEqual(orderedIds(widget), [B, A]);
+    });
+
+    it('sorts numbers naturally and ignores case', async () => {
+        const f = fixture();
+
+        f.states[A + '.info.name'] = { val: 'Kamera 10' };
+        f.states[B + '.info.name'] = { val: 'kamera 2' };
+
+        const widget = await createGrid(f);
+
+        assert.deepEqual(orderedIds(widget), [B, A]);
+    });
+
+    it('uses camera IDs to resolve identical names', async () => {
+        const f = fixture();
+
+        f.states[A + '.info.name'] = { val: 'Kamera' };
+        f.states[B + '.info.name'] = { val: 'KAMERA' };
+
+        const widget = await createGrid(f);
+
+        assert.deepEqual(orderedIds(widget), [A, B]);
+    });
+
+    it('handles missing camera names', async () => {
+        const f = fixture();
+
+        delete f.states[A + '.info.name'];
+        f.states[B + '.info.name'] = { val: 'Auffahrt' };
+
+        const widget = await createGrid(f);
+
+        assert.deepEqual(orderedIds(widget), [B, A]);
+        assert.equal(
+            widget.context.cards.get(A).title.textContent,
+            'Kamera 123'
+        );
+    });
+
+    it('reorders renamed cameras without recreating cards', async () => {
+        const f = fixture();
+
+        f.states[A + '.info.name'] = { val: 'Zufahrt' };
+        f.states[B + '.info.name'] = { val: 'Auffahrt' };
+
+        const widget = await createGrid(f);
+
+        assert.deepEqual(orderedIds(widget), [B, A]);
+
+        const cardA = widget.context.cards.get(A);
+        const cardB = widget.context.cards.get(B);
+
+        const imageA = cardA.image.src;
+        const imageB = cardB.image.src;
+        const reads = f.reads.length;
+
+        f.subscriptions[0].cb(
+            A + '.info.name',
+            { val: 'Abstellraum' }
+        );
+
+        await tick();
+
+        assert.deepEqual(orderedIds(widget), [A, B]);
+
+        assert.equal(widget.context.cards.get(A), cardA);
+        assert.equal(widget.context.cards.get(B), cardB);
+
+        assert.equal(cardA.image.src, imageA);
+        assert.equal(cardB.image.src, imageB);
+
+        assert.equal(f.reads.length, reads);
+        assert.equal(f.subscriptions.length, 1);
+        assert.equal(f.unsubscribes.length, 0);
+    });
+
+    it('does not move cards when their order is unchanged', async () => {
+        const f = fixture();
+        const widget = await createGrid(f);
+
+        const before = orderedIds(widget);
+
+        let moves = 0;
+
+        const original = widget.layout.insertBefore.bind(
+            widget.layout
+        );
+
+        widget.layout.insertBefore = (...args) => {
+            moves++;
+            return original(...args);
+        };
+
+        f.subscriptions[0].cb(
+            A + '.status.battery_volt',
+            { val: 2.8 }
+        );
+
+        await tick();
+
+        assert.deepEqual(orderedIds(widget), before);
+        assert.equal(moves, 0);
+    });
+
+    it('sorts names received via initial state reads', async () => {
+        const f = fixture();
+
+        f.states[A + '.info.name'] = { val: 'Zufahrt' };
+        f.states[B + '.info.name'] = { val: 'Auffahrt' };
+
+        const socket = {
+            ...f.controlSocket,
+            async subscribeState(ids, cb) {
+                f.subscriptions.push({ ids, cb });
+            }
+        };
+
+        const widget = await createGrid(f, socket);
+
+        assert.deepEqual(orderedIds(widget), [B, A]);
+    });
+
+    for (const count of [35, 64, 65]) {
+
+        it('sorts large installations with ' + count + ' cameras', async () => {
+            const f = fixture();
+
+            const ids = Array.from(
+                { length: count },
+                (_, i) => 'blink.0.cameras.' + (900000 + i)
+            );
+
+            for (let i = 0; i < ids.length; i++) {
+                f.states[ids[i] + '.info.name'] = {
+                    val: 'Kamera ' + (count - i)
+                };
+
+                f.states[ids[i] + '.live.image_base64'] = {
+                    val: jpeg,
+                    ts: 1000 + i
+                };
+            }
+
+            const socket = {
+                ...f.socket,
+                async getObjectViewSystem() {
+                    return Object.fromEntries(
+                        ids.map(id => [id, {}])
+                    );
+                }
+            };
+
+            const widget = await createGrid(f, socket);
+            const expected = Math.min(count, 64);
+
+            assert.equal(widget.context.cards.size, expected);
+            assert.equal(widget.context.ids.length, expected * 6);
+
+            assert.deepEqual(
+                orderedIds(widget),
+                ids.slice(0, expected).reverse()
+            );
+
+            assert.equal(
+                Array.from(widget.context.cards.values())
+                    .filter(card => !card.image.hidden).length,
+                expected
+            );
+
+            assert.equal(
+                widget.layout.children.length,
+                expected + (count > 64 ? 1 : 0)
+            );
+
+            if (count > 64) {
+                const notice = widget.layout.children.at(-1);
+
+                assert.ok(
+                    notice.textContent.includes(
+                        'weitere Kameras werden nicht angezeigt'
+                    )
+                );
+            }
+
+            assert.equal(widget.layout.style.maxHeight, '600px');
+
+            console.log(
+                'Kameras:', count,
+                '| Karten:', expected,
+                '| Sortierung: OK',
+                '| Bilder:', expected
+            );
+        });
+    }
+
+});
+
+
+describe('Blink snapshot direct path fallback', () => {
+
+    const reference = url(123, 'motion', 2000);
+    const webfs = '/webfs' + reference;
+
+    /**
+     * @param {number} status - HTTP response status.
+     * @param {string} [mime] - Response content type.
+     * @param {Buffer} [bytes] - Simulated response body.
+     * @param {string | null} [length] - Content length header.
+     */
+    function response(
+        status,
+        mime = 'image/jpeg',
+        bytes = Buffer.from(jpeg, 'base64'),
+        length = null
+    ) {
+        return {
+            status,
+            ok: status >= 200 && status < 300,
+
+            headers: {
+                get(name) {
+                    if (name === 'content-type') return mime;
+                    if (name === 'content-length') return length;
+                    return null;
+                }
+            },
+
+            async blob() {
+                const data = new Uint8Array(bytes.length);
+                data.set(bytes);
+                return new Blob([data.buffer], { type: mime });
+            }
+        };
+    }
+
+    /**
+     * @param {(ReturnType<typeof response> | Error)[]} responses - Mock responses.
+     * @param {((states: ReturnType<typeof fixture>['states']) => void) | null} [modify] - Optional state changes.
+     * @param {boolean} [useSocket] - Use the socket file transport.
+     */
+    async function run(responses, modify = null, useSocket = false) {
+        const calls = [];
+
+        const f = fixture(async (path, options) => {
+            calls.push(path);
+
+            assert.equal(options.method, 'GET');
+            assert.equal(options.mode, 'same-origin');
+            assert.equal(options.credentials, 'same-origin');
+            assert.equal(options.redirect, 'error');
+
+            const next = responses[calls.length - 1];
+
+            assert.ok(next, 'Unexpected additional request');
+
+            if (next instanceof Error) throw next;
+
+            return next;
+        });
+
+        if (modify) modify(f.states);
+
+        const widget = f.widget('iob-blink-camera');
+
+        widget.socket = useSocket
+            ? f.socket
+            : { ...f.socket, readFile: undefined };
+
+        widget.settings = { camera: A };
+
+        await tick();
+        await tick();
+
+        return {
+            f,
+            widget,
+            calls,
+            card: widget.context.cards.get(A)
+        };
+    }
+
+    it('does not request the direct path after WEBFS success', async () => {
+        const result = await run([response(200)]);
+
+        assert.deepEqual(result.calls, [webfs]);
+        assert.equal(result.card.image.hidden, false);
+        assert.equal(
+            result.card.image.src,
+            'data:image/jpeg;base64,' + jpeg
+        );
+    });
+
+    it('restores a JPEG through the direct path after HTTP 404', async () => {
+        const result = await run([
+            response(404, 'text/html'),
+            response(200)
+        ]);
+
+        assert.deepEqual(result.calls, [webfs, reference]);
+        assert.equal(result.card.image.hidden, false);
+        assert.equal(
+            result.card.image.src,
+            'data:image/jpeg;base64,' + jpeg
+        );
+    });
+
+    it('stops if both paths return HTTP 404', async () => {
+        const result = await run([
+            response(404),
+            response(404)
+        ]);
+
+        assert.deepEqual(result.calls, [webfs, reference]);
+        assert.equal(result.card.image.hidden, true);
+        assert.equal(
+            result.card.placeholder.textContent,
+            'Gespeichertes Bild nicht verf\u00fcgbar'
+        );
+    });
+
+    for (const status of [401, 403, 500]) {
+        it('does not use a fallback after HTTP ' + status, async () => {
+            const result = await run([response(status)]);
+
+            assert.deepEqual(result.calls, [webfs]);
+            assert.equal(result.card.image.hidden, true);
+        });
+    }
+
+    it('rejects HTML returned by the direct path', async () => {
+        const result = await run([
+            response(404),
+            response(200, 'text/html')
+        ]);
+
+        assert.deepEqual(result.calls, [webfs, reference]);
+        assert.equal(result.card.image.hidden, true);
+    });
+
+    it('rejects invalid JPEG data from the direct path', async () => {
+        const result = await run([
+            response(404),
+            response(
+                200,
+                'image/jpeg',
+                Buffer.from('not a jpeg')
+            )
+        ]);
+
+        assert.deepEqual(result.calls, [webfs, reference]);
+        assert.equal(result.card.image.hidden, true);
+    });
+
+    it('rejects oversized content from the direct path', async () => {
+        const result = await run([
+            response(404),
+            response(
+                200,
+                'image/jpeg',
+                Buffer.from(jpeg, 'base64'),
+                '999999999'
+            )
+        ]);
+
+        assert.deepEqual(result.calls, [webfs, reference]);
+        assert.equal(result.card.image.hidden, true);
+    });
+
+    it('does not retry rejected or redirected WEBFS requests', async () => {
+        const result = await run([
+            new Error('Rejected fetch')
+        ]);
+
+        assert.deepEqual(result.calls, [webfs]);
+        assert.equal(result.card.image.hidden, true);
+    });
+
+    it('never requests unvalidated external image references', async () => {
+        const result = await run([], states => {
+            states[A + '.live.image_url'] = {
+                val: 'https://example.invalid/live.jpg'
+            };
+
+            states[A + '.video.snapshot_url'] = {
+                val: 'https://example.invalid/motion.jpg'
+            };
+        });
+
+        assert.deepEqual(result.calls, []);
+        assert.equal(result.card.image.hidden, true);
+    });
+
+    it('preserves the existing socket file transport', async () => {
+        const result = await run([], null, true);
+
+        assert.deepEqual(result.calls, []);
+        assert.equal(result.f.reads.length, 1);
+        assert.equal(result.card.image.hidden, false);
+    });
 
 });

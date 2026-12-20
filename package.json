@@ -1,6 +1,6 @@
 {
     "name": "iobroker.blink",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "description": "adapter for amazon blink system and ioBroker",
     "author": {
         "name": "Pischleuder1",

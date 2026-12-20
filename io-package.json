@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.2.1",
+        "version": "0.2.2",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+            "0.2.2": {
+                "en": "Added configurable camera grid height, natural camera name sorting and an alternative snapshot path for compatible visualization hosts.",
+                "de": "Konfigurierbare Grid-Höhe, natürliche Kameranamensortierung und alternativen Vorschaubildpfad für kompatible Visualisierungen ergänzt.",
+                "ru": "Добавлены настройка высоты сетки камер, естественная сортировка имён и альтернативный путь загрузки снимков.",
+                "pt": "Adicionadas altura configurável da grelha, ordenação natural dos nomes das câmaras e caminho alternativo para imagens.",
+                "nl": "Instelbare rasterhoogte, natuurlijke sortering van cameranamen en een alternatief pad voor voorbeeldafbeeldingen toegevoegd.",
+                "fr": "Ajout d'une hauteur de grille configurable, du tri naturel des noms de caméras et d'un chemin alternatif pour les images.",
+                "it": "Aggiunti altezza configurabile della griglia, ordinamento naturale dei nomi delle telecamere e percorso alternativo delle immagini.",
+                "es": "Añadidas altura configurable de la cuadrícula, ordenación natural de nombres de cámaras y ruta alternativa para imágenes.",
+                "pl": "Dodano konfigurowalną wysokość siatki, naturalne sortowanie nazw kamer i alternatywną ścieżkę podglądu.",
+                "uk": "Додано налаштування висоти сітки камер, природне сортування назв та альтернативний шлях завантаження зображень.",
+                "zh-cn": "新增摄像头网格高度设置、摄像头名称自然排序以及预览图备用访问路径。"
+            },
             "0.2.1": {
                 "en": "Fixed two-factor authentication across adapter restarts and prevented repeated verification requests.",
                 "de": "Zwei-Faktor-Anmeldung über Adapter-Neustarts hinweg korrigiert und wiederholte Verifizierungsanfragen verhindert.",
