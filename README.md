@@ -781,6 +781,26 @@ widget access is read-only at the HTTP API; it does not grant additional
 camera-control permissions. Start and stop are written through the
 visualization's existing ioBroker socket and state permissions.
 
+### Using the Blink camera grid in ioBroker.aura
+
+When embedding the Blink camera grid as a web component in
+ioBroker.aura, enable direct interaction with the component.
+
+1. Open the Aura dashboard in edit mode.
+2. Edit the Blink camera grid widget.
+3. Set **Click on the component** to **Component** instead of **Off**.
+4. Save the widget configuration and leave edit mode.
+5. Reload the dashboard if necessary.
+
+In the German user interface, select **Komponente** under
+**Klick auf die Komponente**.
+
+If interaction is disabled, Aura may prevent scrolling and mouse
+clicks inside the camera grid, even when the camera images are
+displayed correctly.
+
+This option was introduced in Aura version 0.112.0.
+
 ### Camera grid settings (v0.2.2)
 
 The camera grid supports a configurable maximum height in pixels.
