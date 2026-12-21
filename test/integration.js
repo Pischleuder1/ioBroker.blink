@@ -44,7 +44,7 @@ tests.integration(path.join(__dirname, '..'), {
 					});
 
 					await harness.startAdapterAndWait(false, {
-						NODE_OPTIONS: '--require="' + preload + '"',
+						NODE_OPTIONS: `--require=${JSON.stringify(preload)}`,
 
 						BLINK_TEST_NETWORK_MARKER: marker,
 					});
