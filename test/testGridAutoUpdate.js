@@ -178,11 +178,20 @@ describe('Blink legacy grid isolation', function () {
 
 		const writes = files.flatMap(collectForeignWrites);
 
-		assert.equal(writes.length, 2);
+		assert.equal(writes.length, 3);
 
-		for (const write of writes) {
-			assert.equal(write.file, 'main.js');
+		const mainWrites = writes.filter(
+			write => write.file === 'main.js',
+		);
 
+		const resetWrites = writes.filter(
+			write => write.file === 'lib/instance-auth-cache-migration.js',
+		);
+
+		assert.equal(mainWrites.length, 2);
+		assert.equal(resetWrites.length, 1);
+
+		for (const write of mainWrites) {
 			assert.equal(
 				write.method,
 				'extendForeignObjectAsync',
@@ -191,6 +200,18 @@ describe('Blink legacy grid isolation', function () {
 			assert.equal(
 				write.target,
 				'`system.adapter.${this.namespace}`',
+			);
+		}
+
+		for (const write of resetWrites) {
+			assert.equal(
+				write.method,
+				'extendForeignObjectAsync',
+			);
+
+			assert.equal(
+				write.target,
+				'`system.adapter.${adapter.namespace}`',
 			);
 		}
 	});

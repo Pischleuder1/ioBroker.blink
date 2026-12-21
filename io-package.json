@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.2.2",
+        "version": "0.2.3",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+            "0.2.3": {
+                "en": "Unified encrypted authentication storage in the ioBroker database, secure migration of existing session caches and a controlled authentication reset option.",
+                "de": "Einheitlicher verschlüsselter Anmeldespeicher in der ioBroker-Datenbank, sichere Migration bestehender Sitzungscaches und kontrollierte Zurücksetzung der Blink-Anmeldung.",
+                "ru": "Единое зашифрованное хранилище авторизации в базе данных ioBroker, безопасная миграция сеансов и контролируемый сброс авторизации.",
+                "pt": "Armazenamento unificado e cifrado da autenticação na base de dados ioBroker, migração segura de sessões e reposição controlada da autenticação.",
+                "nl": "Uniforme versleutelde authenticatieopslag in de ioBroker-database, veilige migratie van sessies en gecontroleerde reset van de aanmelding.",
+                "fr": "Stockage unifié et chiffré de l’authentification dans la base ioBroker, migration sécurisée des sessions et réinitialisation contrôlée.",
+                "it": "Archiviazione unificata e cifrata dell’autenticazione nel database ioBroker, migrazione sicura delle sessioni e reimpostazione controllata.",
+                "es": "Almacenamiento unificado y cifrado de la autenticación en la base de datos ioBroker, migración segura de sesiones y restablecimiento controlado.",
+                "pl": "Ujednolicony zaszyfrowany magazyn uwierzytelniania w bazie ioBroker, bezpieczna migracja sesji i kontrolowany reset logowania.",
+                "uk": "Єдине зашифроване сховище автентифікації в базі ioBroker, безпечна міграція сеансів і контрольоване скидання входу.",
+                "zh-cn": "统一使用 ioBroker 数据库加密存储身份验证信息，安全迁移现有会话，并提供受控的身份验证重置功能。"
+            },
             "0.2.2": {
                 "en": "Added configurable camera grid height, natural camera name sorting and an alternative snapshot path for compatible visualization hosts.",
                 "de": "Konfigurierbare Grid-Höhe, natürliche Kameranamensortierung und alternativen Vorschaubildpfad für kompatible Visualisierungen ergänzt.",
@@ -252,6 +265,7 @@
         "email": "",
         "password": "",
         "pin": "",
+        "resetAuthCache": false,
         "pollIntervalSec": 60,
         "snapshotDir": "",
         "debugLogEnabled": false,

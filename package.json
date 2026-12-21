@@ -1,6 +1,6 @@
 {
     "name": "iobroker.blink",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "description": "adapter for amazon blink system and ioBroker",
     "author": {
         "name": "Pischleuder1",
@@ -71,6 +71,7 @@
         "lib/instance-session-cache.js",
         "lib/instance-pending-login-cache.js",
     "lib/instance-database-auth-cache.js",
+    "lib/instance-auth-cache-migration.js",
         "lib/instance-debug.js",
         "lib/instance-directory-conflicts.js",
         "lib/instance-paths.js",

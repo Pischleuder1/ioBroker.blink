@@ -52,6 +52,8 @@
     "Motion notification cooldown per camera (minutes)": "Интервал уведомлений о движении на камеру (минуты)",
     "Notifications": "Notifications",
     "PIN / 2FA code (optional)": "PIN / 2FA code (optional)",
+    "Reset Blink authentication": "Сбросить авторизацию Blink",
+    "Use only if credentials changed or login remains blocked. Clears the saved session and PIN. A new 2FA code may be required.": "Используйте только при изменении учётных данных или если вход остаётся заблокированным. Удаляет сохранённый сеанс и PIN-код. Может потребоваться новый код 2FA.",
     "Password": "Password",
     "Polling behavior": "Поведение опроса",
     "Polling continues for this duration after the last stream disconnect or live_request before it is stopped.": "После последнего отключения потока или live_request опрос продолжается это время перед остановкой.",

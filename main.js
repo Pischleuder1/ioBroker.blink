@@ -21,6 +21,11 @@ const { createInstanceDebugLogger } = require('./lib/instance-debug');
 const { createInstanceSessionCache } = require('./lib/instance-session-cache');
 const { createPendingLoginCache } = require('./lib/instance-pending-login-cache');
 const { createDatabaseAuthCache } = require('./lib/instance-database-auth-cache');
+const {
+	migrateFileAuthCaches,
+	consumeAuthReset,
+	retireMigratedFileAuthCaches,
+} = require('./lib/instance-auth-cache-migration');
 const { MjpegServer } = require('./lib/mjpeg-server');
 
 class BlinkAdapter extends utils.Adapter {
@@ -55,6 +60,7 @@ class BlinkAdapter extends utils.Adapter {
 		this.liveSessionContinuity2512 = new WeakMap();
 		this.loginFailureCount = 0;
 		this.loginBlocked = false;
+		this.loginCacheBlocked = false;
 		this.loginRateLimitUntil = 0;
 		this.loginRateLimitMessage = '';
 		this.login2faRequired = false;
@@ -305,6 +311,15 @@ class BlinkAdapter extends utils.Adapter {
 		if (this.mjpegUnloading2290) {
 			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
 		}
+		if (this.loginCacheBlocked) {
+			throw Object.assign(
+				new Error(
+					'Secure Blink session cache is unavailable. Restart the adapter after resolving the cache problem.',
+				),
+				{ code: 'BLINK_SESSION_CACHE_FAILED' },
+			);
+		}
+
 		if (this.loginBlocked) {
 			throw new Error(
 				`Blink login was blocked after ${this.loginFailureCount} failed attempts. ` +
@@ -359,6 +374,19 @@ class BlinkAdapter extends utils.Adapter {
 			if (this.mjpegUnloading2290) {
 				throw err;
 			}
+			if (err?.code === 'BLINK_SESSION_CACHE_FAILED') {
+				this.loginCacheBlocked = true;
+				this.session = null;
+				this.stopLoginRelatedTimers();
+				this.setState('info.connection', false, true);
+
+				this.log.error(
+					'Secure Blink session cache operation failed. Automatic authentication has been stopped until restart.',
+				);
+
+				throw err;
+			}
+
 			if (this.isLoginRateLimitError(err)) {
 				const waitMs = this.getLoginRateLimitWaitMs(err);
 				this.loginRateLimitUntil = Date.now() + waitMs;
@@ -1215,31 +1243,71 @@ class BlinkAdapter extends utils.Adapter {
 			throw new Error('BLINK_AUTH_CACHE_SECRET_UNAVAILABLE');
 		}
 
-		let sessionCache;
-		let pendingLoginCache;
+		const email = (this.config.email || '').trim();
+		const password = this.config.password || '';
+		const database = createDatabaseAuthCache(this, secret, password);
 
-		if (process.platform === 'linux') {
-			sessionCache = createInstanceSessionCache(instancePaths);
+		if (await consumeAuthReset(this, database, email, password)) {
+			if (!this.isAdapterUnloading2414()) {
+				this.log.info(
+					'Blink authentication reset completed. The old PIN was removed. Restart the adapter if it does not restart automatically.',
+				);
+			}
 
-			const pending = createPendingLoginCache(instancePaths, secret);
+			return false;
+		}
 
-			pendingLoginCache = {
-				load: pending.loadStrict,
-				save: pending.save,
-				clear: pending.clear,
-			};
-		} else {
-			const database = createDatabaseAuthCache(this, secret, this.config.password || '');
+		if (process.platform === 'linux' && email && password) {
+			const legacySession = createInstanceSessionCache(instancePaths);
+			const legacyPending = createPendingLoginCache(instancePaths, secret);
 
-			sessionCache = database.sessionCache;
-			pendingLoginCache = database.pendingLoginCache;
+			const migration = await migrateFileAuthCaches(database, email, password, {
+				session: () => legacySession.loadStrict(email),
+				pendingLogin: () => legacyPending.loadStrict(email, password),
+			});
+
+			const cleanup = retireMigratedFileAuthCaches(migration, {
+				session: () => legacySession.clear(email),
+				pendingLogin: () => legacyPending.clear(email),
+			});
+
+			if (cleanup.session === 'REMOVED') {
+				this.log.info('Previous file-based Blink session cache retired after verified migration.');
+			}
+
+			if (cleanup.pendingLogin === 'REMOVED') {
+				this.log.info('Previous file-based Blink authentication context retired after verified migration.');
+			}
+
+			if (cleanup.session === 'NOT_REMOVED' || cleanup.pendingLogin === 'NOT_REMOVED') {
+				this.log.warn(
+					'Previous Blink cache files could not be retired securely. The encrypted database cache remains available.',
+				);
+			}
+
+			if (migration.session === 'IMPORTED') {
+				this.log.info('Existing Blink session migrated to the encrypted database cache.');
+			}
+
+			if (migration.pendingLogin === 'IMPORTED') {
+				this.log.info('Existing Blink 2FA context migrated to the encrypted database cache.');
+			}
+
+			if (migration.session === 'SOURCE_REJECTED') {
+				this.log.warn(
+					'Previous Blink session could not be imported securely. A new authentication may be required.',
+				);
+			}
 		}
 
 		this.blinkApi2266 = createBlinkApi({
 			debugLogger,
-			sessionCache,
-			pendingLoginCache,
+			sessionCache: database.sessionCache,
+			pendingLoginCache: database.pendingLoginCache,
+			requirePersistentSessionCache: true,
 		});
+
+		return true;
 	}
 
 	async onReady() {
@@ -1371,6 +1439,27 @@ class BlinkAdapter extends utils.Adapter {
 
 		// INSTANCE_ACCOUNT_START_GUARD_2302_END
 
+		try {
+			if (!(await this.initializeBlinkApi2266(instancePaths, debugLogEnabled))) {
+				return;
+			}
+		} catch {
+			if (this.isAdapterUnloading2414()) {
+				return;
+			}
+
+			if (this.config.resetAuthCache === true) {
+				this.log.error('Blink authentication reset could not be completed. No login attempted.');
+			} else {
+				this.log.error('Secure Blink authentication cache could not be initialized. No login attempted.');
+			}
+			return;
+		}
+
+		if (this.isAdapterUnloading2414()) {
+			return;
+		}
+
 		// INSTANCE_HLS_STARTUP_2318_BEGIN
 
 		if (this.isAdapterUnloading2414()) {
@@ -1386,17 +1475,6 @@ class BlinkAdapter extends utils.Adapter {
 		}
 
 		// INSTANCE_HLS_STARTUP_2318_END
-
-		try {
-			await this.initializeBlinkApi2266(instancePaths, debugLogEnabled);
-		} catch {
-			this.log.error('Secure Blink authentication cache could not be initialized. No login attempted.');
-			return;
-		}
-
-		if (this.isAdapterUnloading2414()) {
-			return;
-		}
 
 		const snapshotDir = instancePaths.snapshotDir;
 		const liveSnapshotEnabled = this.config.liveSnapshotEnabled !== false;

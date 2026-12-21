@@ -52,6 +52,8 @@
     "Motion notification cooldown per camera (minutes)": "Cooldown voor bewegingsmelding per camera (minuten)",
     "Notifications": "Notifications",
     "PIN / 2FA code (optional)": "PIN / 2FA code (optional)",
+    "Reset Blink authentication": "Blink-aanmelding opnieuw instellen",
+    "Use only if credentials changed or login remains blocked. Clears the saved session and PIN. A new 2FA code may be required.": "Alleen gebruiken als de inloggegevens zijn gewijzigd of de aanmelding geblokkeerd blijft. Wist de opgeslagen sessie en pincode. Mogelijk is een nieuwe 2FA-code vereist.",
     "Password": "Password",
     "Polling behavior": "Pollinggedrag",
     "Polling continues for this duration after the last stream disconnect or live_request before it is stopped.": "Na de laatste streamverbreking of live_request loopt het pollen gedurende deze tijd door voordat het stopt.",
