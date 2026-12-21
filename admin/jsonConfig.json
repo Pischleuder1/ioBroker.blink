@@ -37,6 +37,18 @@
                     "xl": 4,
                     "md": 6
                 },
+                "resetAuthCache": {
+                    "type": "checkbox",
+                    "label": "Reset Blink authentication",
+                    "help": "Use only if credentials changed or login remains blocked. Clears the saved session and PIN. A new 2FA code may be required.",
+                    "default": false,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "settings_header": {
                     "type": "header",
                     "text": "Settings",

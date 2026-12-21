@@ -129,7 +129,7 @@ function fixture() {
     });
 
     a.initializeHlsDirectory2318 = () => {};
-    a.initializeBlinkApi2266 = () => {};
+    a.initializeBlinkApi2266 = async () => true;
     a.ensureRootObjects = async () => {};
     a.updateArchiveAvailabilityState = async () => {};
     a.setObjectNotExistsAsync = async () => {};
@@ -566,6 +566,41 @@ describe('Adapter unload lifecycle', () => {
 
         assert.equal(await immi.start(), 'fixture-playback');
         assert.equal(immi.starts(), 1);
+    });
+
+
+    it('does not start polling or streaming after authentication reset', async () => {
+        f.a.initializeBlinkApi2266 = async () => false;
+
+        await f.a.onReady();
+
+        assert.equal(f.calls.poll, 0);
+        assert.equal(f.calls.archive, 0);
+        assert.equal(f.calls.mjpeg, 0);
+        assert.equal(f.intervals.length, 0);
+        assert.equal(f.timeouts.length, 0);
+    });
+
+    it('does not start polling or streaming when authentication reset fails', async () => {
+        f.a.config.resetAuthCache = true;
+
+        f.a.initializeBlinkApi2266 = async () => {
+            throw new Error('BLINK_AUTH_RESET_FAILED');
+        };
+
+        await f.a.onReady();
+
+        assert.equal(f.calls.poll, 0);
+        assert.equal(f.calls.archive, 0);
+        assert.equal(f.calls.mjpeg, 0);
+        assert.equal(f.intervals.length, 0);
+        assert.equal(f.timeouts.length, 0);
+
+        assert.ok(f.logs.some(entry =>
+            entry.level === 'error' &&
+            entry.message ===
+                'Blink authentication reset could not be completed. No login attempted.'
+        ));
     });
 
     it('preserves normal startup and snapshot scheduling', async () => {

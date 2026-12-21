@@ -37,6 +37,64 @@ Install the adapter using the standard ioBroker Admin interface.
 
 *Blink instance in ioBroker Admin with the dashboard link.*
 
+### Authentication and two-factor verification
+
+Starting with version 0.2.3, the adapter stores session tokens and
+pending two-factor authentication contexts in separate encrypted
+ioBroker database states.
+
+The encryption is bound to the controller secret, adapter instance,
+Blink account and configured password.
+
+The adapter does not require changes to ioBroker-managed directory
+permissions for its new database authentication cache.
+
+If Blink requests a verification code:
+
+1. Wait for the verification code.
+2. Enter it in **PIN / 2FA code (optional)**.
+3. Save the adapter configuration and restart the adapter if necessary.
+4. Check the log and the `blink.0.info.connection` state.
+
+#### Reset Blink authentication
+
+Use this option only after changing credentials or when authentication
+remains blocked.
+
+1. Enter the correct Blink account credentials.
+2. Enable **Reset Blink authentication** in the connection settings.
+3. Save the configuration.
+4. The adapter resets its authentication contexts and removes the old PIN.
+5. The reset option is automatically disabled after successful completion.
+6. Restart the adapter if it does not restart automatically.
+7. Enter a newly requested verification code if required.
+
+The reset operation itself does not initiate a Blink login. A subsequent
+adapter start may require new verification.
+
+Do not repeatedly reset an active authentication process. Cache errors
+are handled conservatively to avoid uncontrolled login and SMS requests.
+
+#### Migration and downgrade
+
+Supported protected Linux cache files are imported automatically when
+no database authentication destination already exists. Successfully
+imported and verified files are then eligible for secure removal.
+
+Unsafe, inaccessible or unverified files are not automatically removed
+and their permissions are not modified. Rejected pending authentication
+contexts may require an explicit authentication reset.
+
+The old shared `/tmp/blink_session_cache` format is not automatically
+imported by this database migration.
+
+If you downgrade to a version that uses the previous file-based cache,
+a new login may be necessary. Back up your ioBroker configuration and
+protected authentication data before upgrading or downgrading.
+
+Do not share authentication backups, database contents, session tokens,
+controller secrets or verification codes.
+
 ## System requirements
 
 - Node.js 22 or newer.
@@ -46,8 +104,10 @@ Install the adapter using the standard ioBroker Admin interface.
 - An ioBroker web instance on the same host for the integrated dashboard.
 
 Installation and adapter startup are tested on Linux, Windows and macOS
-with Node.js 22, 24 and 26. An additional integration test validates
-installation with JS-Controller 7.2.5 on Linux.
+with Node.js 22, 24 and 26. The integration-test matrix includes
+JS-Controller 7.2.5 and 8.0.2 on Linux.
+Platform-independent authentication storage does not imply that
+all Linux-specific streaming backends are available on every platform.
 
 The minimum versions are declared requirements. Not every compatible
 controller or Admin version has been individually tested.
@@ -70,6 +130,15 @@ Blink WebExtension.
 - Supports Smart Detection metadata when available.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
+
+### New in version 0.2.3
+
+- Unified encrypted Blink authentication storage in the ioBroker database.
+- Authentication caches no longer depend on private cache-directory permissions after successful migration.
+- Secure migration of supported existing session and pending 2FA caches.
+- Controlled retirement of successfully migrated cache files without changing directory permissions.
+- Added an explicit authentication reset option for changed credentials or blocked authentication.
+- Preserved protection against stale PINs and repeated verification requests.
 
 ### New in version 0.2.2
 
@@ -712,6 +781,26 @@ widget access is read-only at the HTTP API; it does not grant additional
 camera-control permissions. Start and stop are written through the
 visualization's existing ioBroker socket and state permissions.
 
+### Using the Blink camera grid in ioBroker.aura
+
+When embedding the Blink camera grid as a web component in
+ioBroker.aura, enable direct interaction with the component.
+
+1. Open the Aura dashboard in edit mode.
+2. Edit the Blink camera grid widget.
+3. Set **Click on the component** to **Component** instead of **Off**.
+4. Save the widget configuration and leave edit mode.
+5. Reload the dashboard if necessary.
+
+In the German user interface, select **Komponente** under
+**Klick auf die Komponente**.
+
+If interaction is disabled, Aura may prevent scrolling and mouse
+clicks inside the camera grid, even when the camera images are
+displayed correctly.
+
+This option was introduced in Aura version 0.112.0.
+
 ### Camera grid settings (v0.2.2)
 
 The camera grid supports a configurable maximum height in pixels.
@@ -838,6 +927,20 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.3 (2026-12-21)
+
+- Unified encrypted session and pending 2FA storage in ioBroker database states on Linux, Windows and macOS.
+- Added secure migration from supported protected file-based authentication caches.
+- Added controlled removal of successfully migrated cache files without changing directory permissions.
+- Added restrictive database ACL validation for reading, writing and clearing authentication contexts.
+- Prevented repeated migration or reactivation of consumed authentication contexts.
+- Added an explicit authentication reset option with automatic PIN and reset-request cleanup.
+- Prevented authentication and polling when secure cache initialization or reset fails.
+- Decoupled authentication initialization from HLS directory initialization.
+- Added 52 automated regression tests.
+- Verified persistence across complete restarts of isolated ioBroker JSONL databases.
+- Extended integration-test coverage for actual adapter reset operations and JS-Controller 8.0.2.
+
 ### 0.2.2 (2026-12-20)
 
 - Added an optional maximum height for the native camera grid.

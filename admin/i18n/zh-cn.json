@@ -52,6 +52,8 @@
     "Motion notification cooldown per camera (minutes)": "每个摄像机的运动通知冷却时间（分钟）",
     "Notifications": "Notifications",
     "PIN / 2FA code (optional)": "PIN / 2FA code (optional)",
+    "Reset Blink authentication": "重置 Blink 身份验证",
+    "Use only if credentials changed or login remains blocked. Clears the saved session and PIN. A new 2FA code may be required.": "仅在登录凭据已更改或登录持续被阻止时使用。清除已保存的会话和 PIN 码。可能需要新的双重身份验证码。",
     "Password": "Password",
     "Polling behavior": "轮询行为",
     "Polling continues for this duration after the last stream disconnect or live_request before it is stopped.": "在最后一次流断开或 live_request 后，轮询会继续这段时间，然后停止。",
