@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.2.3",
+        "version": "0.2.4",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+            "0.2.4": {
+                "en": "Maintenance update for LiveView workers, timers and release notes.",
+                "de": "Wartungsupdate für LiveView-Hilfsprozesse, Zeitsteuerung und Versionshinweise.",
+                "ru": "Обновлены вспомогательные процессы LiveView, таймеры и примечания к выпуску.",
+                "pt": "Atualização de manutenção dos processos auxiliares do LiveView, temporizadores e notas de versão.",
+                "nl": "Onderhoud van LiveView-hulpprocessen, timers en versienotities.",
+                "fr": "Maintenance des processus auxiliaires LiveView, des minuteries et des notes de version.",
+                "it": "Aggiornamento di manutenzione dei processi ausiliari LiveView, dei timer e delle note di rilascio.",
+                "es": "Actualización de mantenimiento de los procesos auxiliares de LiveView, los temporizadores y las notas de versión.",
+                "pl": "Aktualizacja procesów pomocniczych LiveView, liczników czasu i informacji o wydaniu.",
+                "uk": "Оновлено допоміжні процеси LiveView, таймери та примітки до випуску.",
+                "zh-cn": "维护更新：优化 LiveView 辅助进程、计时器和版本说明。"
+            },
             "0.2.3": {
                 "en": "Unified encrypted authentication storage in the ioBroker database, secure migration of existing session caches and a controlled authentication reset option.",
                 "de": "Einheitlicher verschlüsselter Anmeldespeicher in der ioBroker-Datenbank, sichere Migration bestehender Sitzungscaches und kontrollierte Zurücksetzung der Blink-Anmeldung.",
@@ -122,45 +135,6 @@
                 "pl": "Opcjonalne zabezpieczone osadzanie iframe w zaufanych lokalnych wizualizacjach.",
                 "uk": "Необов'язкове захищене вбудовування iframe у довірені локальні візуалізації.",
                 "zh-cn": "支持在可信本地可视化界面中进行可选的安全 iframe 嵌入。"
-            },
-            "0.1.0": {
-                "en": "Native LiveView, improved security, multi-instance support and ioBroker compatibility.",
-                "de": "Native LiveView, verbesserte Sicherheit, Mehrinstanzbetrieb und ioBroker-Kompatibilität.",
-                "ru": "Native LiveView, повышенная безопасность, поддержка нескольких экземпляров и совместимость с ioBroker.",
-                "pt": "LiveView nativo, segurança melhorada, suporte a múltiplas instâncias e compatibilidade com ioBroker.",
-                "nl": "Native LiveView, verbeterde beveiliging, ondersteuning voor meerdere instanties en ioBroker-compatibiliteit.",
-                "fr": "LiveView natif, sécurité améliorée, prise en charge de plusieurs instances et compatibilité ioBroker.",
-                "it": "LiveView nativo, maggiore sicurezza, supporto multiistanza e compatibilità con ioBroker.",
-                "es": "LiveView nativo, seguridad mejorada, soporte de múltiples instancias y compatibilidad con ioBroker.",
-                "pl": "Natywny LiveView, lepsze bezpieczeństwo, obsługa wielu instancji i zgodność z ioBroker.",
-                "uk": "Нативний LiveView, покращена безпека, підтримка кількох екземплярів і сумісність з ioBroker.",
-                "zh-cn": "原生实时视频、增强安全性、多实例支持及 ioBroker 兼容性。"
-            },
-            "0.0.45": {
-                "en": "Fixed automatic updates of the Blink video grid. Added SHA-256 verification to preserve manually modified scripts.",
-                "de": "Automatische Aktualisierung des Blink-Video-Grids korrigiert. SHA-256-Prüfung zum Schutz manuell veränderter Skripte ergänzt.",
-                "ru": "Исправлено автоматическое обновление видеосетки Blink. Добавлена проверка SHA-256 для защиты скриптов с пользовательскими изменениями.",
-                "pt": "Corrigida a atualização automática da grelha de vídeos Blink. Adicionada a verificação SHA-256 para proteger scripts modificados manualmente.",
-                "nl": "Automatische updates van het Blink-videoraster hersteld. SHA-256-controle toegevoegd om handmatig aangepaste scripts te beschermen.",
-                "fr": "Correction de la mise à jour automatique de la grille vidéo Blink. Ajout d'une vérification SHA-256 pour protéger les scripts modifiés manuellement.",
-                "it": "Corretto l'aggiornamento automatico della griglia video Blink. Aggiunta la verifica SHA-256 per proteggere gli script modificati manualmente.",
-                "es": "Corregida la actualización automática de la cuadrícula de vídeos Blink. Añadida la verificación SHA-256 para proteger los scripts modificados manualmente.",
-                "pl": "Naprawiono automatyczną aktualizację siatki wideo Blink. Dodano weryfikację SHA-256 w celu ochrony ręcznie zmodyfikowanych skryptów.",
-                "uk": "Виправлено автоматичне оновлення відеосітки Blink. Додано перевірку SHA-256 для захисту скриптів, змінених вручну.",
-                "zh-cn": "修复了 Blink 视频网格的自动更新功能。新增 SHA-256 校验，以保护用户手动修改的脚本。"
-            },
-            "0.0.44": {
-                "en": "Added archive calendar with month/day navigation and paginated video browsing. Introduced shorter, collision-safe archive filenames. Improved protection against incomplete archive files and concurrent writes. Existing recordings remain compatible.",
-                "de": "Archivkalender mit Monats- und Tagesnavigation sowie seitenweiser Videoanzeige ergänzt. Kürzere, kollisionssichere Archivdateinamen eingeführt. Schutz vor unvollständigen Archivdateien und gleichzeitigen Schreibzugriffen verbessert. Bestehende Aufnahmen bleiben kompatibel.",
-                "ru": "Добавлен календарь архива с навигацией по месяцам и дням и постраничным просмотром видео. Введены более короткие имена файлов архива с защитой от коллизий. Улучшена защита от неполных файлов и одновременной записи. Существующие записи остаются совместимыми.",
-                "pt": "Adicionado calendário do arquivo com navegação por mês e dia e paginação dos vídeos. Introduzidos nomes de ficheiros mais curtos e protegidos contra colisões. Melhorada a proteção contra ficheiros incompletos e gravações simultâneas. As gravações existentes continuam compatíveis.",
-                "nl": "Archiefkalender toegevoegd met maand- en dagnavigatie en paginering van video's. Kortere archiefbestandsnamen met bescherming tegen naamconflicten ingevoerd. Betere bescherming tegen onvolledige bestanden en gelijktijdige schrijfacties. Bestaande opnamen blijven compatibel.",
-                "fr": "Ajout d'un calendrier des archives avec navigation par mois et jour et pagination des vidéos. Introduction de noms de fichiers plus courts, évitant les collisions. Protection améliorée contre les fichiers incomplets et les écritures simultanées. Les anciens enregistrements restent compatibles.",
-                "it": "Aggiunto un calendario dell'archivio con navigazione per mese e giorno e paginazione dei video. Introdotti nomi di file più brevi con protezione dalle collisioni. Migliorata la protezione dai file incompleti e dalle scritture simultanee. Le registrazioni esistenti rimangono compatibili.",
-                "es": "Añadido un calendario del archivo con navegación por mes y día y paginación de vídeos. Introducidos nombres de archivo más cortos con protección frente a colisiones. Mejorada la protección frente a archivos incompletos y escrituras simultáneas. Las grabaciones existentes siguen siendo compatibles.",
-                "pl": "Dodano kalendarz archiwum z nawigacją według miesięcy i dni oraz stronicowaniem nagrań. Wprowadzono krótsze nazwy plików z ochroną przed kolizjami. Ulepszono ochronę przed niekompletnymi plikami i jednoczesnym zapisem. Istniejące nagrania pozostają zgodne.",
-                "uk": "Додано календар архіву з навігацією за місяцями й днями та посторінковим переглядом відео. Запроваджено коротші назви файлів із захистом від колізій. Покращено захист від неповних файлів і одночасного запису. Наявні записи залишаються сумісними.",
-                "zh-cn": "新增归档日历，支持按月份和日期浏览及视频分页。采用更短且可避免命名冲突的归档文件名。加强了对不完整文件和并发写入的保护。现有录像保持兼容。"
             }
         },
         "titleLang": {

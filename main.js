@@ -3,6 +3,8 @@
  * Created with @iobroker/create-adapter v3.1.2
  */
 
+// These deadlines must settle pending account checks even during adapter unload.
+const deadlines = require('node:timers');
 const utils = require('@iobroker/adapter-core');
 const { resolveInstancePaths } = require('./lib/instance-paths');
 const { checkHostInstanceResources } = require('./lib/instance-directory-conflicts');
@@ -961,7 +963,7 @@ class BlinkAdapter extends utils.Adapter {
 				}),
 
 				new Promise((resolve, reject) => {
-					timer = setTimeout(() => reject(unavailable()), 5000);
+					timer = deadlines.setTimeout(() => reject(unavailable()), 5000);
 				}),
 			]);
 
@@ -970,7 +972,7 @@ class BlinkAdapter extends utils.Adapter {
 			throw unavailable();
 		} finally {
 			if (timer !== undefined) {
-				clearTimeout(timer);
+				deadlines.clearTimeout(timer);
 			}
 		}
 
@@ -1403,7 +1405,10 @@ class BlinkAdapter extends utils.Adapter {
 				}),
 
 				new Promise((resolve, reject) => {
-					accountCheckTimer2302 = setTimeout(() => reject(new Error('INSTANCE_ACCOUNT_CHECK_TIMEOUT')), 5000);
+					accountCheckTimer2302 = deadlines.setTimeout(
+						() => reject(new Error('INSTANCE_ACCOUNT_CHECK_TIMEOUT')),
+						5000,
+					);
 				}),
 			]);
 
@@ -1429,7 +1434,7 @@ class BlinkAdapter extends utils.Adapter {
 			return;
 		} finally {
 			if (accountCheckTimer2302 !== undefined) {
-				clearTimeout(accountCheckTimer2302);
+				deadlines.clearTimeout(accountCheckTimer2302);
 			}
 		}
 
@@ -4547,7 +4552,7 @@ class BlinkAdapter extends utils.Adapter {
 
 		const timer = this.liveStopTimers.get(devId);
 		if (timer) {
-			clearTimeout(timer);
+			this.clearTimeout(timer);
 			this.liveStopTimers.delete(devId);
 		}
 
@@ -6568,7 +6573,7 @@ class BlinkAdapter extends utils.Adapter {
 			}
 
 			for (const timer of this.liveStopTimers.values()) {
-				clearTimeout(timer);
+				this.clearTimeout(timer);
 			}
 			this.liveStopTimers.clear();
 
