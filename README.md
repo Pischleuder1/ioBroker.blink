@@ -131,6 +131,17 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.2.4
+
+- Limit release news to the seven most recent versions.
+- Improve IMMI and Dunlin LiveView worker environment isolation.
+- Improve timer ownership and cleanup.
+- Modernize Node.js imports.
+- Allow WebSocket dependency patch updates.
+- Improve IMMI startup error handling.
+- Add seven automated regression tests.
+- Address ioBroker repository checker findings.
+
 ### New in version 0.2.3
 
 - Unified encrypted Blink authentication storage in the ioBroker database.
@@ -927,7 +938,7 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### 0.2.4 (unreleased)
+### 0.2.4 (2026-12-25)
 
 - Keep the seven latest news entries in io-package.json and preserve older notes here.
 - Use explicit Node.js imports and allow patch updates for ws within 8.23.x.
