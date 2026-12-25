@@ -927,6 +927,12 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.4 (unreleased)
+
+- Keep the seven latest news entries in io-package.json and preserve older notes here.
+- Use explicit Node.js imports and allow patch updates for ws within 8.23.x.
+- Limit the environment inherited by LiveView workers and improve timer cleanup.
+
 ### 0.2.3 (2026-12-21)
 
 - Unified encrypted session and pending 2FA storage in ioBroker database states on Linux, Windows and macOS.
