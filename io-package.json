@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.2.4",
+        "version": "0.2.5",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+            "0.2.5": {
+                "en": "Fixed motion detection status and on/off control for Dunlin/Pan 2K cameras; corrected LiveView system diagnostics after adapter updates.",
+                "de": "Bewegungserkennung (Status und Steuerung) für Dunlin/Pan 2K korrigiert; LiveView-Systemdiagnose nach Adapterupdates verbessert.",
+                "ru": "Исправлены статус и управление обнаружением движения для камер Dunlin/Pan 2K и диагностика LiveView после обновления адаптера.",
+                "pt": "Corrigidos o estado e o controlo da deteção de movimento em câmaras Dunlin/Pan 2K e o diagnóstico LiveView após atualizações do adaptador.",
+                "nl": "Bewegingsdetectiestatus en bediening voor Dunlin/Pan 2K gecorrigeerd; LiveView-systeemdiagnose na adapterupdates verbeterd.",
+                "fr": "Correction de l’état et de la commande de détection de mouvement des caméras Dunlin/Pan 2K et du diagnostic LiveView après mise à jour.",
+                "it": "Corretti lo stato e il controllo del rilevamento del movimento per Dunlin/Pan 2K e la diagnostica LiveView dopo gli aggiornamenti.",
+                "es": "Corregidos el estado y el control de detección de movimiento de Dunlin/Pan 2K y el diagnóstico de LiveView tras actualizar el adaptador.",
+                "pl": "Poprawiono stan i sterowanie wykrywaniem ruchu w kamerach Dunlin/Pan 2K oraz diagnostykę LiveView po aktualizacji adaptera.",
+                "uk": "Виправлено стан і керування виявленням руху камер Dunlin/Pan 2K та діагностику LiveView після оновлення адаптера.",
+                "zh-cn": "修复 Dunlin/Pan 2K 摄像头的移动侦测状态与开关控制，以及适配器更新后的 LiveView 系统诊断。"
+            },
             "0.2.4": {
                 "en": "Maintenance update for LiveView workers, timers and release notes.",
                 "de": "Wartungsupdate für LiveView-Hilfsprozesse, Zeitsteuerung und Versionshinweise.",
@@ -122,19 +135,6 @@
                 "pl": "Ulepszono ciągłość sesji LiveView, zatrzymywanie procesów IMMI, bezpieczne czyszczenie HLS i zamykanie adaptera.",
                 "uk": "Покращено безперервність сесій LiveView, завершення процесів IMMI, безпечне очищення HLS та зупинення адаптера.",
                 "zh-cn": "改进实时视频会话连续性、IMMI 进程终止、HLS 文件安全清理及适配器关闭流程。"
-            },
-            "0.1.1": {
-                "en": "Optional secure iframe embedding in trusted local visualizations.",
-                "de": "Optionale, abgesicherte iFrame-Einbettung in vertrauenswürdige lokale Visualisierungen.",
-                "ru": "Опциональное защищённое встраивание в доверенные локальные визуализации через iframe.",
-                "pt": "Incorporação opcional e protegida por iframe em visualizações locais confiáveis.",
-                "nl": "Optionele beveiligde iframe-insluiting in vertrouwde lokale visualisaties.",
-                "fr": "Intégration iframe facultative et sécurisée dans les visualisations locales de confiance.",
-                "it": "Integrazione iframe facoltativa e protetta nelle visualizzazioni locali attendibili.",
-                "es": "Integración iframe opcional y protegida en visualizaciones locales de confianza.",
-                "pl": "Opcjonalne zabezpieczone osadzanie iframe w zaufanych lokalnych wizualizacjach.",
-                "uk": "Необов'язкове захищене вбудовування iframe у довірені локальні візуалізації.",
-                "zh-cn": "支持在可信本地可视化界面中进行可选的安全 iframe 嵌入。"
             }
         },
         "titleLang": {
