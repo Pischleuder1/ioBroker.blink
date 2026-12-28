@@ -1,6 +1,6 @@
 {
     "name": "iobroker.blink",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "description": "adapter for amazon blink system and ioBroker",
     "author": {
         "name": "Pischleuder1",
@@ -86,6 +86,7 @@
         "lib/dunlin/dunlin-worker-input.js",
         "lib/dunlin/receiver_audio_datachannel_test.py",
         "lib/dunlin/ring-device-id.js",
+        "lib/dunlin/motion-coordinator.js",
         "lib/dunlin/signalling-protocol.js",
         "lib/dunlin/websocket-transport.js",
         "lib/history-native.js",

@@ -19,6 +19,7 @@ const { promisify } = require('node:util');
 
 const execFileAsync = promisify(execFile);
 const { createBlinkApi } = require('./lib/blink-api');
+const { createMotionCoordinator } = require('./lib/dunlin/motion-coordinator');
 const { createInstanceDebugLogger } = require('./lib/instance-debug');
 const { createInstanceSessionCache } = require('./lib/instance-session-cache');
 const { createPendingLoginCache } = require('./lib/instance-pending-login-cache');
@@ -57,6 +58,7 @@ class BlinkAdapter extends utils.Adapter {
 		this.localStorageBusyCooldownMs = 2 * 60 * 1000;
 		this.localStorageBusyUntilBySyncId = new Map();
 		this.camerasById = new Map();
+		this.dunlinMotionCoordinator = createMotionCoordinator();
 		this.syncById = new Map();
 		this.session = null;
 		this.liveSessionContinuity2512 = new WeakMap();
@@ -1856,6 +1858,7 @@ class BlinkAdapter extends utils.Adapter {
 
 		// INSTANCE_ACCOUNT_POLL_GUARD_2307_END
 
+		const motionPollGeneration = this.dunlinMotionCoordinator.snapshot();
 		const { cameras, syncModules, accountId } = await this.blinkApi2266.getDevices(this.session);
 		if (this.mjpegUnloading2290) {
 			throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
@@ -1895,7 +1898,7 @@ class BlinkAdapter extends utils.Adapter {
 			if (this.mjpegUnloading2290) {
 				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
 			}
-			await this.setCameraStates(base, cam, devId, accountId);
+			await this.setCameraStates(base, cam, devId, accountId, motionPollGeneration);
 			if (this.mjpegUnloading2290) {
 				throw new Error('INSTANCE_ACCOUNT_POLL_UNAVAILABLE');
 			}
@@ -2172,7 +2175,7 @@ class BlinkAdapter extends utils.Adapter {
 		await this.initStateIfUnset(`${base}.commands.stop_live`, false);
 	}
 
-	async setCameraStates(base, cam, devId, accountId) {
+	async setCameraStates(base, cam, devId, accountId, motionPollGeneration = this.dunlinMotionCoordinator.snapshot()) {
 		await this.setStateAsync(`${base}.info.name`, String(cam.name || ''), true);
 		await this.setStateAsync(`${base}.info.serial`, String(cam.serial || ''), true);
 		await this.setNumStateIfValid(`${base}.info.network_id`, cam.network_id);
@@ -2294,7 +2297,9 @@ class BlinkAdapter extends utils.Adapter {
 		}
 
 		await this.setNumStateIfValid(`${base}.status.wifi_strength`, cam.wifi_strength);
-		await this.setBoolStateIfDefined(`${base}.status.motion_detect_enabled`, cam.motion_detect_enabled);
+		if (cam.isDunlin !== true) {
+			await this.setBoolStateIfDefined(`${base}.status.motion_detect_enabled`, cam.motion_detect_enabled);
+		}
 		await this.setStateAsync(`${base}.status.smart_detection`, !!cam.smart_detection, true);
 		await this.setStateAsync(`${base}.status.person_detected`, !!cam.person_detected, true);
 		await this.setStateAsync(`${base}.status.vehicle_detected`, !!cam.vehicle_detected, true);
@@ -2316,7 +2321,19 @@ class BlinkAdapter extends utils.Adapter {
 
 		await this.checkBatteryWarning(devId, cam);
 
-		if (cam.motion_detect_enabled != null) {
+		if (cam.isDunlin === true) {
+			if (typeof cam.motion_detect_enabled === 'boolean') {
+				await this.dunlinMotionCoordinator.poll(devId, motionPollGeneration, async current => {
+					if (this.isAdapterUnloading2414()) {
+						return;
+					}
+					await this.setStateAsync(`${base}.status.motion_detect_enabled`, cam.motion_detect_enabled, true);
+					if (current() && !this.isAdapterUnloading2414()) {
+						await this.setStateAsync(`${base}.commands.motion_detect`, cam.motion_detect_enabled, true);
+					}
+				});
+			}
+		} else if (cam.motion_detect_enabled != null) {
 			await this.setStateAsync(`${base}.commands.motion_detect`, !!cam.motion_detect_enabled, true);
 		}
 
@@ -4728,9 +4745,41 @@ class BlinkAdapter extends utils.Adapter {
 					await this.setStateAsync(this.stripNs(id), false, true);
 				} else if (cmd === 'motion_detect') {
 					const enable = state.val === true;
-					await this.blinkApi2266.setMotion(this.session, cam.network_id, cam.id, enable, cam.apiType);
-					await this.setStateAsync(`cameras.${devId}.status.motion_detect_enabled`, enable, true);
-					await this.setStateAsync(this.stripNs(id), enable, true);
+					if (cam.isDunlin === true) {
+						if (typeof state.val !== 'boolean') {
+							throw new Error('DUNLIN_MOTION_VALUE_INVALID');
+						}
+						const session = this.session;
+						const email = this.cfg?.email;
+						const api = this.blinkApi2266;
+						const isCurrent = () =>
+							this.cfg?.email === email &&
+							this.blinkApi2266 === api &&
+							!this.isAdapterUnloading2414() &&
+							this.liveSessionMatches2512(session, this.session, email);
+						await this.dunlinMotionCoordinator.command(devId, async latest => {
+							if (!isCurrent()) {
+								throw new Error('DUNLIN_MOTION_SESSION_CHANGED');
+							}
+							await this.assertAccountAvailable2303(email);
+							await api.setMotion(session, cam.network_id, cam.id, enable, cam.apiType, {
+								isDunlin: true,
+								ringDeviceId: cam.ringDeviceId,
+								isCurrent,
+							});
+							if (!isCurrent()) {
+								throw new Error('DUNLIN_MOTION_SESSION_CHANGED');
+							}
+							await this.setStateAsync(`cameras.${devId}.status.motion_detect_enabled`, enable, true);
+							if (latest() && isCurrent()) {
+								await this.setStateAsync(this.stripNs(id), enable, true);
+							}
+						});
+					} else {
+						await this.blinkApi2266.setMotion(this.session, cam.network_id, cam.id, enable, cam.apiType);
+						await this.setStateAsync(`cameras.${devId}.status.motion_detect_enabled`, enable, true);
+						await this.setStateAsync(this.stripNs(id), enable, true);
+					}
 				} else if (cmd === 'snapshot') {
 					if (state.val !== true) {
 						return;
