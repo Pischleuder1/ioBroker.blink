@@ -22,6 +22,7 @@ function fixture(v4Responses, explicit = false, writeStatus = 204) {
 				battery_voltage: 300,
 				battery_level: 100,
 				temperature: 70,
+				wifi_rssi: -55,
 				...(explicit ? { ring_device_type: 'dunlin_camera' } : {}),
 			},
 			{
@@ -33,6 +34,7 @@ function fixture(v4Responses, explicit = false, writeStatus = 204) {
 				battery_voltage: 300,
 				battery_level: 100,
 				temperature: 70,
+				wifi_rssi: -55,
 			},
 		],
 	};
