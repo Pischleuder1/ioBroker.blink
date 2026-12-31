@@ -1,7 +1,7 @@
 {
     "common": {
         "name": "blink",
-        "version": "0.2.5",
+        "version": "0.2.6",
         "messages": [
             {
                 "condition": {
@@ -45,6 +45,19 @@
             }
         ],
         "news": {
+            "0.2.6": {
+                "en": "Fixed premature Dunlin LiveView session timeouts by activating the negotiated WebRTC session (issue #84). Corrected Wi-Fi RSSI for Mini and Pan 2K. Added a motion detection status icon to the camera dashboard. The icon updates automatically. Added live temperature display.",
+                "de": "Vorzeitigen Abbruch des Dunlin-LiveViews durch Aktivierung der ausgehandelten WebRTC-Sitzung behoben (Issue #84). WLAN-Signalstärke für Mini und Pan 2K korrigiert. Statussymbol für Bewegungserkennung in der Kameraübersicht ergänzt. Das Symbol aktualisiert sich automatisch. Automatische Temperaturanzeige ergänzt.",
+                "ru": "Исправлено преждевременное завершение Dunlin LiveView путём активации согласованного сеанса WebRTC (issue #84). Исправлен RSSI Wi-Fi для Mini и Pan 2K. Добавлен значок состояния обнаружения движения в обзоре камер. Значок обновляется автоматически. Добавлено отображение температуры.",
+                "pt": "Corrigido o encerramento prematuro do LiveView Dunlin através da ativação da sessão WebRTC negociada (issue #84). Corrigido o RSSI Wi-Fi para Mini e Pan 2K. Adicionado ícone de estado da deteção de movimento no painel de câmaras. O ícone é atualizado automaticamente. Adicionada indicação de temperatura.",
+                "nl": "Voortijdige beëindiging van Dunlin LiveView opgelost door de onderhandelde WebRTC-sessie te activeren (issue #84). Wi-Fi-RSSI voor Mini en Pan 2K gecorrigeerd. Statuspictogram voor bewegingsdetectie toegevoegd aan het cameraoverzicht. Het pictogram wordt automatisch bijgewerkt. Live temperatuurweergave toegevoegd.",
+                "fr": "Correction de l’arrêt prématuré du LiveView Dunlin par activation de la session WebRTC négociée (issue #84). Correction du RSSI Wi-Fi pour Mini et Pan 2K. Ajout d’une icône d’état de détection de mouvement au tableau des caméras. L’icône se met à jour automatiquement. Ajout de l’affichage de la température.",
+                "it": "Corretto il termine anticipato del LiveView Dunlin attivando la sessione WebRTC negoziata (issue #84). Corretto il valore RSSI Wi-Fi per Mini e Pan 2K. Aggiunta icona di stato del rilevamento del movimento nel pannello telecamere. L’icona si aggiorna automaticamente. Aggiunta visualizzazione della temperatura.",
+                "es": "Corregida la finalización prematura de LiveView Dunlin mediante la activación de la sesión WebRTC negociada (issue #84). Corregido el RSSI Wi-Fi de Mini y Pan 2K. Añadido icono de estado de detección de movimiento al panel de cámaras. El icono se actualiza automáticamente. Añadida visualización de temperatura.",
+                "pl": "Naprawiono przedwczesne zakończenie Dunlin LiveView przez aktywację uzgodnionej sesji WebRTC (issue #84). Poprawiono RSSI Wi-Fi dla Mini i Pan 2K. Dodano ikonę stanu wykrywania ruchu w widoku kamer. Ikona aktualizuje się automatycznie. Dodano wyświetlanie temperatury.",
+                "uk": "Виправлено передчасне завершення Dunlin LiveView шляхом активації узгодженого сеансу WebRTC (issue #84). Виправлено RSSI Wi-Fi для Mini та Pan 2K. Додано значок стану виявлення руху в огляді камер. Значок оновлюється автоматично. Додано відображення температури.",
+                "zh-cn": "通过激活已协商的 WebRTC 会话修复 Dunlin LiveView 提前超时的问题（issue #84）。修复 Mini 和 Pan 2K 的 Wi-Fi 信号强度。在摄像头总览中新增移动侦测状态图标。图标自动更新。新增自动更新的温度显示。"
+            },
             "0.2.5": {
                 "en": "Fixed motion detection status and on/off control for Dunlin/Pan 2K cameras; corrected LiveView system diagnostics after adapter updates.",
                 "de": "Bewegungserkennung (Status und Steuerung) für Dunlin/Pan 2K korrigiert; LiveView-Systemdiagnose nach Adapterupdates verbessert.",
@@ -122,19 +135,6 @@
                 "pl": "Natywne widżety Blink dla pojedynczej kamery i siatki z LiveView, historią wideo, kalendarzem archiwum i opcjonalnym lokalnym dostępem do multimediów; przetestowane w AURA.",
                 "uk": "Нативні віджети Blink для окремої камери та сітки з LiveView, історією відео, календарем архіву й додатковим локальним доступом до медіа; перевірено в AURA.",
                 "zh-cn": "原生 Blink 单摄像头和网格小组件，支持实时画面、视频历史、归档日历和可选的本地媒体访问；已在 AURA 中测试。"
-            },
-            "0.1.2": {
-                "en": "Improved LiveView session continuity, IMMI process termination, safe HLS cleanup and adapter shutdown.",
-                "de": "Verbesserte LiveView-Sitzungskontinuität, IMMI-Prozessbeendigung, sichere HLS-Bereinigung und stabileres Herunterfahren des Adapters.",
-                "ru": "Улучшены непрерывность сессий LiveView, завершение процессов IMMI, безопасная очистка HLS и остановка адаптера.",
-                "pt": "Melhorada a continuidade das sessões LiveView, a terminação de processos IMMI, a limpeza segura de HLS e o encerramento do adaptador.",
-                "nl": "Verbeterde LiveView-sessiecontinuïteit, beëindiging van IMMI-processen, veilige HLS-opruiming en afsluiting van de adapter.",
-                "fr": "Amélioration de la continuité des sessions LiveView, de l'arrêt des processus IMMI, du nettoyage sécurisé HLS et de l'arrêt de l'adaptateur.",
-                "it": "Migliorata la continuità delle sessioni LiveView, la terminazione dei processi IMMI, la pulizia sicura HLS e l'arresto dell'adattatore.",
-                "es": "Mejorada la continuidad de las sesiones LiveView, la finalización de procesos IMMI, la limpieza segura de HLS y el apagado del adaptador.",
-                "pl": "Ulepszono ciągłość sesji LiveView, zatrzymywanie procesów IMMI, bezpieczne czyszczenie HLS i zamykanie adaptera.",
-                "uk": "Покращено безперервність сесій LiveView, завершення процесів IMMI, безпечне очищення HLS та зупинення адаптера.",
-                "zh-cn": "改进实时视频会话连续性、IMMI 进程终止、HLS 文件安全清理及适配器关闭流程。"
             }
         },
         "titleLang": {

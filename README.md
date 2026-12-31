@@ -131,6 +131,15 @@ Blink WebExtension.
 - Maintains ten video history slots per camera.
 - Supports optional video archiving and calendar navigation.
 
+### New in version 0.2.6
+
+- Fix premature Dunlin/Pan 2K LiveView session timeouts by activating the negotiated WebRTC session ([issue #84](https://github.com/Pischleuder1/ioBroker.blink/issues/84)).
+- Preserve the existing keepalive policy and subscription-dependent stream limits. The activation fix was confirmed in diagnostic tests with an active trial and without a Blink subscription.
+- Restore Wi-Fi signal strength in dBm for Blink Mini and Pan 2K using the camera configuration when homescreen readings are unavailable.
+- Add a read-only motion detection status icon (green: enabled, red: disabled, grey: unknown) and temperature in Celsius next to Wi-Fi in the integrated camera overview.
+- Refresh the motion and temperature indicators automatically every three seconds while the overview is visible, using existing ioBroker states, without additional Blink cloud requests or page reloads.
+- No new dependencies, login, or configuration changes are required.
+
 ### New in version 0.2.5
 
 - Correct motion detection status and on/off control for Dunlin cameras, including Blink Pan 2K (issue #85).
@@ -959,6 +968,17 @@ Older entries are available in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.2.6 (2026-12-31)
+
+- Update WebSocket dependency to ws 8.23.4 to address security advisories.
+- Fix premature Dunlin LiveView termination ([#84](https://github.com/Pischleuder1/ioBroker.blink/issues/84)) by sending a single session activation after remote SDP confirmation.
+- Keep the existing keepalive interval and server-provided overrides; do not extend stream duration.
+- Restore Wi-Fi RSSI for Blink Mini and Pan 2K; cache Owl camera configuration for 15 minutes and report missing RSSI as unknown rather than 0 dBm.
+- Preserve the existing Wi-Fi signal handling for other camera types.
+- Add read-only, colour-coded motion status and Celsius temperature to the integrated camera dashboard; show a dash when a temperature is unavailable.
+- Update both indicators every three seconds while the dashboard is visible through an authorized, instance-specific read-only endpoint.
+- Add regression tests for session activation, RSSI extraction and caching, and dashboard state validation, polling and access control.
+
 ### 0.2.5 (2026-12-28)
 
 - Fixed motion detection status and control for Dunlin cameras, including Blink Pan 2K ([#85](https://github.com/Pischleuder1/ioBroker.blink/issues/85)).

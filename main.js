@@ -2296,7 +2296,11 @@ class BlinkAdapter extends utils.Adapter {
 			await this.setStateAsync(`${base}.status.temperature_text`, '', true);
 		}
 
-		await this.setNumStateIfValid(`${base}.status.wifi_strength`, cam.wifi_strength);
+		if (apiType === 'owl' && cam.wifi_strength === null) {
+			await this.setStateAsync(`${base}.status.wifi_strength`, { val: null, ack: true });
+		} else {
+			await this.setNumStateIfValid(`${base}.status.wifi_strength`, cam.wifi_strength);
+		}
 		if (cam.isDunlin !== true) {
 			await this.setBoolStateIfDefined(`${base}.status.motion_detect_enabled`, cam.motion_detect_enabled);
 		}
